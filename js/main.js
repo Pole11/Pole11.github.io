@@ -102,7 +102,7 @@ function buildBoring() {
   });
   show('About');
   document.querySelector('.b-footer').innerHTML =
-    `© ${new Date().getFullYear()} ${esc(fullName())} · Built from scratch with <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> (MIT)`;
+    `© ${new Date().getFullYear()} ${esc(fullName())} · Built from scratch with <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> (MIT) and the help of <a href="https://claude.ai" target="_blank" rel="noopener">Claude</a>`;
 }
 
 /* ----------------------------- mode switching ----------------------------- */

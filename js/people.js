@@ -10,6 +10,8 @@ export function mat(color, extra = {}) {
 
 const G = {
   leg: new THREE.BoxGeometry(0.13, 0.85, 0.15),
+  thigh: new THREE.BoxGeometry(0.135, 0.36, 0.155),
+  shin: new THREE.BoxGeometry(0.12, 0.5, 0.135),
   shoe: new THREE.BoxGeometry(0.14, 0.08, 0.26),
   torsoM: new THREE.CylinderGeometry(0.21, 0.17, 0.62, 10),
   torsoF: new THREE.CylinderGeometry(0.17, 0.25, 0.62, 10),
@@ -43,18 +45,20 @@ export function makePerson(p, { label = true, interactive = true, kind = 'person
   const hairM = mat(p.hairColor || '#3a2a1c');
   const female = String(p.sex || '').toLowerCase().startsWith('f');
 
-  const legs = [];
+  const legs = [], thighs = [], shins = [], shoes = [], sleeves = [];
   for (const s of [-1, 1]) {
     const hip = new THREE.Group(); hip.position.set(0.09 * s, 0.85, 0); body.add(hip);
-    const leg = new THREE.Mesh(G.leg, pants); leg.position.y = -0.425; hip.add(leg);
+    // thigh + shin, so trousers can become running shorts
+    const thigh = new THREE.Mesh(G.thigh, pants); thigh.position.y = -0.18; hip.add(thigh);
+    const shin = new THREE.Mesh(G.shin, pants); shin.position.y = -0.6; hip.add(shin);
     const shoe = new THREE.Mesh(G.shoe, mat('#222')); shoe.position.set(0, -0.82, 0.04); hip.add(shoe);
-    legs.push(hip);
+    legs.push(hip); thighs.push(thigh); shins.push(shin); shoes.push(shoe);
   }
   const torso = new THREE.Mesh(female ? G.torsoF : G.torsoM, shirt); torso.position.y = 1.15; body.add(torso);
   const arms = [];
   for (const s of [-1, 1]) {
     const sh = new THREE.Group(); sh.position.set((female ? 0.21 : 0.25) * s, 1.42, 0); body.add(sh);
-    const arm = new THREE.Mesh(G.arm, shirt); arm.position.y = -0.29; sh.add(arm);
+    const arm = new THREE.Mesh(G.arm, shirt); arm.position.y = -0.29; sh.add(arm); sleeves.push(arm);
     const hand = new THREE.Mesh(G.hand, skin); hand.position.y = -0.6; sh.add(hand);
     sh.rotation.z = 0.08 * s;
     arms.push(sh);
@@ -85,7 +89,8 @@ export function makePerson(p, { label = true, interactive = true, kind = 'person
     root.userData.label = sp;
   }
 
-  root.userData.parts = { body, arms, legs, headG, torso };
+  root.userData.parts = { body, arms, legs, headG, torso, thighs, shins, shoes, sleeves };
+  root.userData.outfit = { shirt, pants, skin };
   root.userData.phase = Math.random() * Math.PI * 2;
   root.userData.anim = 'idle';
   if (interactive) {
@@ -95,10 +100,50 @@ export function makePerson(p, { label = true, interactive = true, kind = 'person
 }
 
 // Per-frame animation. beat = seconds per beat (concert sync)
+// Swap clothes: { shirt, sleeves, shorts, shoes } colours or materials; null = back to normal
+export function setOutfit(pers, o) {
+  const P = pers.userData.parts, O = pers.userData.outfit;
+  const m = c => (typeof c === 'string' ? mat(c) : c);
+  P.torso.material = o ? m(o.shirt) : O.shirt;
+  P.sleeves.forEach(a => { a.material = o ? m(o.sleeves || o.shirt) : O.shirt; });
+  P.thighs.forEach(l => { l.material = o ? m(o.shorts) : O.pants; });
+  P.shins.forEach(l => { l.material = o ? O.skin : O.pants; });
+  P.shoes.forEach(l => { l.material = o ? m(o.shoes || '#222') : mat('#222'); });
+}
+
 export function animatePerson(pers, t, beat = 0.5) {
   const { body, arms, legs, headG } = pers.userData.parts;
   const ph = pers.userData.phase;
+  if (pers.userData.lastAnim !== pers.userData.anim) {   // reset pose when the activity changes
+    pers.userData.lastAnim = pers.userData.anim;
+    body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); headG.rotation.set(0, 0, 0);
+    legs.forEach(l => l.rotation.set(0, 0, 0));
+    arms.forEach((a, i) => a.rotation.set(0, 0, i ? 0.08 : -0.08));
+  }
   switch (pers.userData.anim) {
+    case 'walk': case 'run': {
+      const run = pers.userData.anim === 'run', f = run ? 11 : 6.5, a = run ? 0.9 : 0.45;
+      const sw = Math.sin(t * f);
+      legs[0].rotation.x = sw * a; legs[1].rotation.x = -sw * a;
+      arms[0].rotation.x = -sw * a * 0.9 - (run ? 0.4 : 0); arms[1].rotation.x = sw * a * 0.9 - (run ? 0.4 : 0);
+      body.position.y = Math.abs(Math.cos(t * f)) * (run ? 0.07 : 0.025);
+      body.rotation.x = run ? 0.12 : 0;
+      break;
+    }
+    case 'type': {   // sitting at the desk, typing
+      legs[0].rotation.x = legs[1].rotation.x = -1.5;
+      body.position.y = -0.4;
+      arms[0].rotation.x = -1.1 + Math.max(0, Math.sin(t * 14)) * 0.08;
+      arms[1].rotation.x = -1.1 + Math.max(0, Math.sin(t * 14 + 2)) * 0.08;
+      headG.rotation.x = 0.15;
+      break;
+    }
+    case 'look': {   // looking at photos
+      headG.rotation.x = -0.1 + Math.sin(t * 0.5) * 0.05;
+      headG.rotation.y = Math.sin(t * 0.35) * 0.5;
+      arms[1].rotation.x = -0.2;
+      break;
+    }
     case 'dance': {
       const b = (t / beat) * Math.PI * 2;
       body.position.y = Math.abs(Math.sin(b / 2 + ph)) * 0.18;
@@ -140,7 +185,8 @@ export function animatePerson(pers, t, beat = 0.5) {
     case 'sit': {
       legs[0].rotation.x = legs[1].rotation.x = -1.5;
       body.position.y = -0.4;
-      arms[0].rotation.x = arms[1].rotation.x = -0.9;
+      arms[0].rotation.x = arms[1].rotation.x = -0.45;
+      headG.rotation.y = Math.sin(t * 0.3 + ph) * 0.3;
       break;
     }
     default: {

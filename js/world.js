@@ -1,6 +1,6 @@
 import * as THREE from '../vendor/three.module.js';
 import { CFG, esc, fill, fullName, safeUrl } from './util.js';
-import { makePerson, animatePerson, mat } from './people.js';
+import { makePerson, animatePerson, mat, setOutfit } from './people.js';
 import * as TX from './textures.js';
 import { createConcertAudio } from './audio.js';
 import { createLaptop } from './laptop.js';
@@ -40,7 +40,9 @@ export function createWorld(container, { isTouch = false, theme = 'light' } = {}
   sun.position.set(4, 10, 6);
   scene.add(sun);
 
-  const mix = { main: 0.75, low: 0, mid: 0, high: 0 };   // mixer settings the visitor can change
+  const mix = { main: 0.75, low: 0, mid: 0, high: 0 };
+  const spots = {};
+  let meAvatar = null, meCollider = null;   // where my avatar goes during its daily loop: { x, z, yaw, approach: [x, z] }   // mixer settings the visitor can change
   const colliders = [];
   const interactives = [];
   const animated = [];         // { update(t, dt) }
@@ -233,6 +235,7 @@ export function createWorld(container, { isTouch = false, theme = 'light' } = {}
     box(0.5, 0.6, 0.06, '#2b2d33', x, 0.8, z - 1.25);
     cyl(0.03, 0.03, 0.45, '#555', x, 0.225, z - 1.0);
     addCircle(x, z - 1.0, 0.35);
+    spots.desk = { x, z: z - 1.0, yaw: 0, anim: 'type', approach: [[-1.8, z + 1.6], [-1.8, z - 1.0]] };
 
     areaSign('Work', 'click the laptop · CV on the desk', x, z, 3.0);
   }
@@ -305,6 +308,7 @@ export function createWorld(container, { isTouch = false, theme = 'light' } = {}
     const bib = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.3), new THREE.MeshLambertMaterial({ map: TX.signTex('42', R.team || '', '#ffffff', '#1d1d28') }));
     doorR.add(bib); bib.position.set(-W / 4, 1.4, 0.025);
     interactive(g, 'running', 'Running: click for my races and Strava');
+    spots.wardrobe = { x: x - 1.0, z, yaw: Math.PI / 2, anim: 'idle', approach: [[8.0, 0.2]] };
     addBox(x, z, D + 0.3, W + 0.2);
     areaSign('Running', R.team || '', x - 1.2, z, 3.1);
   }
@@ -334,7 +338,8 @@ export function createWorld(container, { isTouch = false, theme = 'light' } = {}
       frame(TX.photoTex(p, i), 0.86, 0.64, px, py, r, 'photo', p.caption || 'Photo', p);
     });
     addBox(x, z, 0.5, 6.6);
-    areaSign('Friends & graduation', 'click a photo', x + 1.5, z, 3.6);
+    spots.photos = { x: x + 1.4, z: z + 0.3, yaw: -Math.PI / 2, anim: 'look', approach: [[-8.4, -1.6]] };
+    areaSign('Photos', 'click a photo', x + 1.5, z, 3.6);
   }
 
   /* ------------------------------------------------ FAMILY CORNER */
@@ -349,6 +354,8 @@ export function createWorld(container, { isTouch = false, theme = 'light' } = {}
     box(0.2, 0.55, 0.8, '#4a6b8e', -1.0, 0.4, 0, sofa); box(0.2, 0.55, 0.8, '#4a6b8e', 1.0, 0.4, 0, sofa);
     box(0.35, 0.3, 0.1, ACCENT, -0.5, 0.65, -0.18, sofa).rotation.z = 0.2;
     addCircle(sofa.position.x, sofa.position.z, 1.05);
+    { const fx = Math.sin(sofa.rotation.y), fz = Math.cos(sofa.rotation.y);
+      spots.sofa = { x: sofa.position.x + fx * 0.1, z: sofa.position.z + fz * 0.1, yaw: sofa.rotation.y, anim: 'sit', approach: [[-6.0, 5.6]], noCollide: true }; }
     // floating heart
     const hs = new THREE.Shape();
     hs.moveTo(0, -0.5); hs.bezierCurveTo(-0.9, 0.1, -0.5, 0.8, 0, 0.35); hs.bezierCurveTo(0.5, 0.8, 0.9, 0.1, 0, -0.5);
@@ -570,8 +577,11 @@ export function createWorld(container, { isTouch = false, theme = 'light' } = {}
     const me = makePerson({ ...(CFG.me?.appearance || {}), name: fullName() }, { kind: 'me' });
     me.position.set(mx, 0, mz - 0.85); me.rotation.y = 0;
     me.userData.anim = 'mix';
-    scene.add(me); interactives.push(me); people.push(me); addCircle(mx, mz - 0.85, 0.3);
-    areaSign('Live concert', 'that\'s me at the mixer', x, z - 1.5, 5.2);
+    scene.add(me); interactives.push(me); people.push(me);
+    meAvatar = me;
+    meCollider = { x: mx, z: mz - 0.85, r: 0.3 }; colliders.push(meCollider);
+    spots.mixer = { x: mx, z: mz - 0.85, yaw: 0, anim: 'mix', approach: [[4.6, 2.6]] };
+    areaSign('Live concert', 'mix the band at the X32', x, z - 1.5, 5.2);
   }
 
   /* ------------------------------------------------ hamster on the ceiling (look straight up) */
@@ -633,6 +643,68 @@ export function createWorld(container, { isTouch = false, theme = 'light' } = {}
       }
       zzz.visible = !running && speed < 0.3;
       zzz.position.y = 0.45 + (t % 2) * 0.1; zzz.material.opacity = 1 - (t % 2) / 2;
+    } });
+  }
+
+  /* ------------------------------------------------ my avatar's daily loop */
+  // mixer -> desk -> family sofa -> photo wall -> wardrobe (change into running kit)
+  // -> laps around the brain -> wardrobe (change back) -> mixer ...
+  if (meAvatar) {
+    const me = meAvatar;
+    const R = CFG.interests?.running?.teamColors || {};
+    const runKit = { shirt: R.main || '#ffd21f', sleeves: R.accent || '#1f4fbf', shorts: R.accent || '#1f4fbf', shoes: R.main || '#ffd21f' };
+    const LAP = { cx: 0, cz: -1.5, rx: 7, rz: 5, laps: 2 };
+    const lapPoint = th => [LAP.cx + LAP.rx * Math.sin(th), LAP.cz + LAP.rz * Math.cos(th)];
+    const plan = [
+      { spot: 'mixer', dur: 20 }, { spot: 'desk', dur: 16 }, { spot: 'sofa', dur: 12 }, { spot: 'photos', dur: 10 },
+      { spot: 'wardrobe', dur: 3, after: () => setOutfit(me, runKit) },
+      { laps: true },
+      { spot: 'wardrobe', dur: 3, run: true, after: () => setOutfit(me, null) }
+    ];
+    let step = 1, task = null, prevSpot = spots.mixer;
+    const queue = [{ type: 'stay', sp: spots.mixer, dur: 20 }];   // starts at the mixer
+    const walkTo = (pts, speed, anim) => pts.forEach(p => queue.push({ type: 'move', to: p, speed, anim }));
+    function plan_next() {
+      const p = plan[step % plan.length]; step++;
+      if (p.laps) {
+        const start = lapPoint(Math.PI / 2);
+        walkTo([start], 3.5, 'run');
+        queue.push({ type: 'laps', th: Math.PI / 2, end: Math.PI / 2 + LAP.laps * Math.PI * 2 });
+        prevSpot = { x: start[0], z: start[1], approach: [] };
+        return;
+      }
+      const sp = spots[p.spot]; if (!sp) return;
+      const running = !!p.run;   // jogging back from the laps
+      const speed = running ? 3.5 : 1.4, anim = running ? 'run' : 'walk';
+      walkTo([...prevSpot.approach.slice().reverse(), ...sp.approach, [sp.x, sp.z]], speed, anim);
+      queue.push({ type: 'stay', sp, dur: p.dur, after: p.after });
+      prevSpot = sp;
+    }
+    function face(dx, dz) { if (dx * dx + dz * dz > 1e-6) me.rotation.y = Math.atan2(dx, dz); }
+    animated.push({ update: (t, dt) => {
+      if (!task) { if (!queue.length) plan_next(); task = queue.shift(); if (!task) return; task.t0 = t; }
+      if (task.type === 'move') {
+        me.userData.anim = task.anim;
+        const dx = task.to[0] - me.position.x, dz = task.to[1] - me.position.z, d = Math.hypot(dx, dz);
+        const stepLen = task.speed * dt;
+        face(dx, dz);
+        if (d <= stepLen) { me.position.x = task.to[0]; me.position.z = task.to[1]; task = null; }
+        else { me.position.x += dx / d * stepLen; me.position.z += dz / d * stepLen; }
+      } else if (task.type === 'laps') {
+        me.userData.anim = 'run';
+        const sp = Math.hypot(LAP.rx * Math.cos(task.th), LAP.rz * Math.sin(task.th));
+        task.th += 3.5 * dt / sp;
+        const [px, pz] = lapPoint(Math.min(task.th, task.end));
+        face(px - me.position.x, pz - me.position.z);
+        me.position.x = px; me.position.z = pz;
+        if (task.th >= task.end) task = null;
+      } else if (task.type === 'stay') {
+        if (!task.started) { task.started = true; me.position.set(task.sp.x, 0, task.sp.z); me.rotation.y = task.sp.yaw; me.userData.anim = task.sp.anim; }
+        if (t - task.t0 > task.dur) { task.after?.(); task = null; }
+      }
+      // the avatar blocks the visitor, except while sitting on the sofa (it is already a collider)
+      meCollider.x = me.position.x; meCollider.z = me.position.z;
+      meCollider.r = task?.sp?.noCollide ? 0 : 0.3;
     } });
   }
 
@@ -920,7 +992,7 @@ export function createWorld(container, { isTouch = false, theme = 'light' } = {}
     ['Desk & laptop', [0, -7.4, AREA.desk]],
     ['Running', [7.6, 0.6, AREA.running]],
     ['Woodworking', [5.9, -5.6, AREA.wood]],
-    ['Photo wall', [-9.7, -2, AREA.photos]],
+    ['Photos', [-9.7, -2, AREA.photos]],
     ['Family', [-5.4, 5.4, AREA.family]],
     ['Concert', [-2.2, 5.2, { x: 3, z: 11.6 }]],
     ['Mixer (X32)', [1.6, 3.7, { x: 3, z: 4.4 }]]
