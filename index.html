@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Riccardo Polelli</title>
+  <meta name="claude:search" content="A personal website shaped like a walkable 3D brain. Visitors explore areas for work, running, woodworking, friends, family and a live concert, chat with a toy assistant on a laptop, or switch to a plain text boring mode with tabs.">
+  <meta name="description" content="Personal website: walk inside my brain, or switch to boring mode.">
+  <script>
+    // Theme: a manual choice wins for this visit; otherwise dark in the evening/night
+    // (19:00 to 07:00 local time), and during the day follow the system setting.
+    (function(){var t=null;try{t=sessionStorage.getItem('theme')}catch(e){}
+    if(!t){var h=new Date().getHours();
+      t=(h>=19||h<7)?'dark':(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');}
+    document.documentElement.setAttribute('data-theme',t)})();
+  </script>
+  <meta name="theme-color" content="#00ff80">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="config.js"></script>
+</head>
+<body>
+  <!-- ================= FUN MODE ================= -->
+  <div id="fun" hidden>
+    <div id="canvas-wrap"></div>
+
+    <div id="topbar">
+      <div id="title-chip"><span id="tb-name"></span><small>inside my head</small></div>
+      <div class="tb-buttons">
+        <select id="places" aria-label="Go to a place"></select>
+        <button id="btn-mute" class="tb-btn" title="Sound on/off">🔊</button>
+        <button class="tb-btn theme-btn" title="Light / dark mode">🌙</button>
+        <button id="btn-help" class="tb-btn" title="How to move">?</button>
+        <button id="btn-boring" class="tb-btn boring">Boring mode</button>
+      </div>
+    </div>
+
+    <div id="crosshair"></div>
+    <div id="hover-label" hidden></div>
+    <button id="action-btn" hidden></button>
+
+    <div id="joystick" aria-hidden="true"><div id="stick"></div></div>
+
+    <!-- start / help screen -->
+    <div id="intro" class="overlay">
+      <div class="card intro-card">
+        <h1>Welcome inside <span id="intro-name"></span>'s brain</h1>
+        <p>Walk around, look at things, click what looks interesting.</p>
+        <ul class="howto">
+          <li class="desktop-only"><b>Move:</b> W A S D or arrow keys</li>
+          <li class="desktop-only"><b>Look:</b> drag with the mouse</li>
+          <li class="desktop-only"><b>Interact:</b> click objects, or press E when close</li>
+          <li class="touch-only"><b>Move:</b> joystick bottom left</li>
+          <li class="touch-only"><b>Look:</b> drag anywhere else</li>
+          <li class="touch-only"><b>Interact:</b> tap objects, or the button that appears</li>
+        </ul>
+        <p class="small">Sound is on: there is a concert somewhere in here.</p>
+        <div class="row">
+          <button id="btn-enter" class="primary">Enter the brain</button>
+          <button id="btn-boring2">Boring mode</button>
+        </div>
+        <p id="loading" class="small">Loading…</p>
+      </div>
+    </div>
+
+    <!-- generic info panel -->
+    <div id="panel" class="overlay" hidden>
+      <div class="card panel-card">
+        <button class="close" data-close="panel" aria-label="Close">✕</button>
+        <div id="panel-body"></div>
+      </div>
+    </div>
+
+    <!-- laptop -->
+    <div id="laptop" class="overlay" hidden>
+      <div class="laptop-frame">
+        <div class="laptop-screen">
+          <div class="os-bar">
+            <div class="apps">
+              <button class="app-tab active" data-app="chat">💬 Chat</button>
+              <button class="app-tab" data-app="mail">✉️ Mail</button>
+            </div>
+            <span id="os-clock"></span>
+            <button class="close" data-close="laptop" aria-label="Close laptop">✕</button>
+          </div>
+          <div class="app" id="app-chat">
+            <div id="chat-log"></div>
+            <div id="chat-suggestions"></div>
+            <form id="chat-form" autocomplete="off">
+              <input id="chat-input" placeholder="Ask something…" maxlength="200">
+              <button type="submit">Send</button>
+            </form>
+          </div>
+          <div class="app" id="app-mail" hidden>
+            <form id="mail-form">
+              <label>To <input id="mail-to" readonly></label>
+              <label>Your name <input id="mail-name" required maxlength="80"></label>
+              <label>Subject <input id="mail-subject" required maxlength="120"></label>
+              <label class="grow">Message <textarea id="mail-body" required maxlength="3000"></textarea></label>
+              <div class="row"><button type="submit" class="primary">Send</button><span class="small">Opens your email app with the message ready.</span></div>
+            </form>
+          </div>
+        </div>
+        <div class="laptop-base"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= BORING MODE ================= -->
+  <div id="boring" hidden>
+    <header class="b-header">
+      <div>
+        <h1 id="b-name"></h1>
+        <p id="b-status"></p>
+      </div>
+      <div class="b-actions"><button class="theme-btn" title="Light / dark mode">🌙</button><button id="btn-fun" class="primary">🧠 Fun mode</button></div>
+    </header>
+    <p id="nowebgl" class="notice" hidden>Your browser can't show the 3D version, so here is the boring one.</p>
+    <nav class="b-tabs" role="tablist"></nav>
+    <main id="b-content"></main>
+    <footer class="b-footer"></footer>
+  </div>
+
+  <noscript><p style="padding:2rem">This site needs JavaScript.</p></noscript>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
