@@ -201,7 +201,7 @@ window.SITE_CONFIG = {
     "Long run on Sunday",
     "I am. Fear not",
     "Call mum",
-    "Ho spento il gas?"s
+    "Ho spento il gas?"
   ],
 
   family: {
