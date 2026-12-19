@@ -201,7 +201,7 @@ window.SITE_CONFIG = {
     "Long run on Sunday",
     "I am. Fear not",
     "Call mum",
-    "Ho spento il gas?"
+    "Ho spento il gas?"s
   ],
 
   family: {
@@ -241,6 +241,7 @@ window.SITE_CONFIG = {
     { name: "Gianni Antichi", description: "Professor", website: "https://gianniantichi.github.io/", skinColor: "#f5d6b8", sex: "male", height: 1.74, eyeColor: "#556b2f", hairColor: "#f5d6b8",  beard: "short", beardColor: "#604e3e", shirtColor: "#6d6d6d", area: "desk" },
     //{ name: "Costin Raiciu", description: "Professor and supervisor, TODO.", website: "https://cs.pub.ro/team/costin.raiciu", skinColor: "#f5d6b8", sex: "male", height: 1.74, eyeColor: "#556b2f", hairColor: "#bbbbbb", shirtColor: "#6d6d6d", area: "desk" },
     { name: "Gio", description: "Future Olympian", website: "", skinColor: "#e8b98e", sex: "male", height: 1.79, eyeColor: "#3b5a7a", hairColor: "#2d1e12", shirtColor: "#62ff1f", area: "running" },
+    { name: "Marco", description: "Kindest person I know", website: "", skinColor: "#e4cdb6", sex: "male", height: 1.90, eyeColor: "#6a4608", hairColor: "#2d1e12", shirtColor: "#ff0000", area: "running" },
     //{ name: "TODO Friend 1", description: "Friend since school. TODO", website: "", skinColor: "#f2c9a0", sex: "female", height: 1.64, eyeColor: "#3b7a5a", hairColor: "#8b4513", shirtColor: "#f4a261", area: "photos" },
     //{ name: "TODO Friend 2", description: "Hiking buddy. TODO", website: "", skinColor: "#a86b45", sex: "male", height: 1.83, eyeColor: "#2a1a10", hairColor: "#111111", shirtColor: "#2a9d8f", area: "photos" },
     //{ name: "TODO Woodworking friend", description: "Taught me how to use a chisel. TODO", website: "", skinColor: "#e8b98e", sex: "male", height: 1.72, eyeColor: "#5a3b22", hairColor: "#777777", shirtColor: "#7a5230", area: "wood" }
