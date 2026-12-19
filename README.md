@@ -17,7 +17,7 @@ Search for `TODO` and `GUESS` to find placeholder values.
 ## Run locally
 ES modules need a web server (double-clicking `index.html` won't work):
 
-    cd public && python3 -m http.server 8000   # then open http://localhost:8000
+    python3 -m http.server 8000   # then open http://localhost:8000
 
 No build step. Deploys as-is to GitHub Pages, Netlify, or any static host.
 

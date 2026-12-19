@@ -1,4 +1,4 @@
-# Simple workflow for deploying static content to GitHub Pages
+# Deploy the static site (no build step) to GitHub Pages
 name: Deploy static content to Pages
 
 on:
@@ -22,7 +22,6 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Single deploy job since we're just deploying
   deploy:
     environment:
       name: github-pages
@@ -31,13 +30,30 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Check config.js is committed
+        run: |
+          if [ ! -f config.js ]; then
+            echo "::error::config.js is missing. The site reads all its content from it: commit it (copy config-example.js as a starting point)."
+            exit 1
+          fi
+
+      # Copy only the files the site needs, so README, the example config
+      # and the workflow itself are not published
+      - name: Assemble site
+        run: |
+          mkdir _site
+          cp -r index.html config.js css js vendor assets _site/
+          touch _site/.nojekyll
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          # Upload entire repository
-          path: './www'
+          path: './_site'
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
