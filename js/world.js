@@ -1274,9 +1274,13 @@ export function createWorld(container, { isTouch = false, theme = 'light', onSlo
   }
 
   // Frame-rate watcher: on a slow device, lower the rendering resolution step by step;
-  // if it is still slow at the lowest resolution, offer boring mode (once).
-  const MIN_PR = 0.6;
-  const perf = { start: 0, frames: 0, slowAtMin: 0, offered: false };
+  // when the frame rate stays high again, raise it back (up to the original maxPR).
+  // Hysteresis: drop below 45 fps, raise only after several windows at 57+ fps, and if
+  // a raise causes a drop right away, wait twice as long before trying that again.
+  // If it is still slow at the lowest resolution, offer boring mode (once).
+  const MIN_PR = 0.6, STEP = 0.25;
+  const perf = { start: 0, frames: 0, slowAtMin: 0, offered: false, good: 0, need: 3, justRaised: false };
+  function setPR(v) { pixelRatio = v; renderer.setPixelRatio(v); onResize(); }
   function watchFps(now) {
     if (!inputEnabled || document.hidden) { perf.start = 0; return; }
     if (!perf.start) { perf.start = now; perf.frames = 0; return; }
@@ -1285,13 +1289,23 @@ export function createWorld(container, { isTouch = false, theme = 'light', onSlo
     if (span < 2000) return;
     const fps = perf.frames * 1000 / span;
     perf.start = now; perf.frames = 0;
-    if (fps < 45 && pixelRatio > MIN_PR + 0.01) {
-      pixelRatio = Math.max(MIN_PR, pixelRatio - 0.25);
-      renderer.setPixelRatio(pixelRatio);
-      onResize();
-    } else if (fps < 24 && pixelRatio <= MIN_PR + 0.01) {
-      if (++perf.slowAtMin >= 2 && !perf.offered) { perf.offered = true; onSlow?.(fps); }
-    } else perf.slowAtMin = 0;
+    const raised = perf.justRaised; perf.justRaised = false;
+    if (fps < 45) {
+      perf.good = 0;
+      if (raised) perf.need = Math.min(perf.need * 2, 48);  // that raise was too much: back off
+      if (pixelRatio > MIN_PR + 0.01) setPR(Math.max(MIN_PR, pixelRatio - STEP));
+      else if (fps < 24) {
+        if (++perf.slowAtMin >= 2 && !perf.offered) { perf.offered = true; onSlow?.(fps); }
+      } else perf.slowAtMin = 0;
+      return;
+    }
+    perf.slowAtMin = 0;
+    if (fps >= 57 && pixelRatio < maxPR - 0.01) {
+      if (++perf.good >= perf.need) {
+        perf.good = 0; perf.justRaised = true;
+        setPR(Math.min(maxPR, pixelRatio + STEP));
+      }
+    } else perf.good = 0;
   }
 
   function onResize() {
