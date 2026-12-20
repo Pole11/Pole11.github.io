@@ -25,12 +25,12 @@ window.SITE_CONFIG = {
     affiliation: "Politecnico di Milano, DEIB (ANTLab)",
     affiliationUrl: "https://antlab.deib.polimi.it/",
     workingStatus: "Final-year Master's student",
-    location: "Milan, Italy",
+    location: "Milan (20152), Italy",
     // Short personal presentation shown in both modes.
     presentation:
       "Hi! I'm Riccardo. I am a Computer Science and Engineering Master's student. " +
       "I'm working on my thesis, which is about implementing the MRC (Multipath Reliable " +
-      "Connection) RDMA protocol on SmartNICs. Outside work " +
+      "Connection) RDMA protocol on FPGA based SmartNICs. Outside work " +
       "I run with the G.S. Valgerola team, build things out of wood and " +
       "mix live concerts.",
     photo: "assets/photos/me-00.png",  // optional portrait for boring mode, e.g. "assets/me.jpg"
@@ -54,14 +54,13 @@ window.SITE_CONFIG = {
   // Knowledge / skills, grouped
   knowledge: [
     { area: "Computers", items: ["Linux", "VHDL", "Verilog", "C", "C++ (HLS)", "Java", "Python", "Bash", "Git"] },
-    { area: "Audio", items: ["Live sound mixing", "Studio recording"] },
     { area: "Languages", items: ["Italian (native)", "English"] }
   ],
 
   projects: [
     {
       name: "Open MRC",
-      description: "Open-source implementation of the Multipath Reliable Connection (MRC) RDMA protocol on SmartNICs",
+      description: "Open-source implementation of the Multipath Reliable Connection (MRC) RDMA protocol on FPGA based SmartNICs",
       url: "https://github.com/Pole11/Coyote/tree/mrc",
       tags: ["HW Design", "FPGA", "Data Center Networking"],
       status: "Ongoing"
@@ -133,7 +132,7 @@ window.SITE_CONFIG = {
   // "assets/photos/hike.jpg". Leave src empty to show a drawn placeholder.
   photos: [
     { src: "assets/photos/me-01.jpeg", caption: "Me graduating in the bachelor's" },
-    { src: "assets/photos/me-02.png", caption: "Me running" },
+    { src: "assets/photos/me-02.png", caption: "Rare photo of me running (the photos are rare, not the running!)" },
     { src: "assets/photos/me-00.png", caption: "Me happy after a hike with my friends" },
     { src: "assets/photos/mountains-00.jpeg", caption: "Loving the mountains" },
     { src: "assets/photos/mountains-01.jpeg", caption: "Camping is crazy!" },

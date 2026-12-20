@@ -476,9 +476,6 @@ export function createWorld(container, { isTouch = false, theme = 'light', onSlo
         box(0.1, 0.05, 0.08, c1, sx, 0.58, -0.06, g);
       }
     });
-    // race bib on the right door
-    const bib = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.3), new THREE.MeshLambertMaterial({ map: TX.signTex('42', R.team || '', '#ffffff', '#1d1d28') }));
-    doorR.add(bib); bib.position.set(-W / 4, 1.4, 0.025);
     interactive(g, 'running', 'Running: click for my races and Strava');
     spots.wardrobe = { x: x - 1.0, z, yaw: Math.PI / 2, anim: 'idle', approach: [[8.0, 0.2]] };
     addBox(x, z, D + 0.3, W + 0.2);
