@@ -13,6 +13,8 @@
  *    name, description, website (optional),
  *    skinColor, sex ("male" | "female"), height (meters),
  *    eyeColor, hairColor (optional), shirtColor (optional),
+ *    beard (optional): "full" | "short" | "moustache" | false,
+ *    beardColor (optional, defaults to hairColor),
  *    area (where they stand in the 3D world):
  *      "desk" | "running" | "photos" | "family" | "concert" | "wood" | "center"
  *
@@ -34,7 +36,7 @@ window.SITE_CONFIG = {
       "Hi! I'm Riccardo. TODO: write a few sentences about who you are, " +
       "what you study or work on, and what makes you curious. Outside work " +
       "I run with the G.S. Valgerola team, build things out of wood and " +
-      "mix live concerts.",
+      "mix live concerts. On clear nights I look at the stars.",
     photo: "",  // optional portrait for boring mode, e.g. "assets/me.jpg"
     // How your avatar looks in the 3D world (behind the mixer)
     appearance: {                                       // GUESS, all values
@@ -43,7 +45,9 @@ window.SITE_CONFIG = {
       height: 1.80,
       eyeColor: "#4a6b3a",
       hairColor: "#3a2a1c",
-      shirtColor: "#222831"
+      shirtColor: "#222831",
+      beard: false,          // "full" | "short" | "moustache" | false
+      beardColor: "#3a2a1c"
     },
     links: {
       github: "https://github.com/Pole11",
@@ -122,6 +126,14 @@ window.SITE_CONFIG = {
       description:
         "I mix live concerts: I'm the person behind the desk making the band sound good. " +
         "TODO: venues, bands, gear you love."
+    },
+    astronomy: {
+      description:
+        "I love astronomy: on clear nights I point a telescope at the sky. " +
+        "TODO: your telescope, favourite objects, dark-sky spots.",
+      favourites: ["TODO Saturn's rings", "TODO the Moon", "TODO star clusters"],
+      // text shown at the bottom while looking through the telescope in the 3D brain
+      telescopeCaption: "Saturn, the Moon and a star cluster. Drag to look around."
     }
   },
 
@@ -224,7 +236,7 @@ window.SITE_CONFIG = {
       "Not only work: family comes first. TODO: a line about your family.",
     members: [                                           // GUESS / TODO all
       { name: "TODO Mum", description: "TODO", skinColor: "#f0c49b", sex: "female", height: 1.65, eyeColor: "#5a3b22", hairColor: "#6b4226", shirtColor: "#c94f7c" },
-      { name: "TODO Dad", description: "TODO", skinColor: "#e8b98e", sex: "male", height: 1.78, eyeColor: "#3b5a7a", hairColor: "#4a4a4a", shirtColor: "#3f7d4f" },
+      { name: "TODO Dad", description: "TODO", skinColor: "#e8b98e", sex: "male", height: 1.78, eyeColor: "#3b5a7a", hairColor: "#4a4a4a", shirtColor: "#3f7d4f", beard: "moustache", beardColor: "#5a5a5a" },
       { name: "TODO Sibling", description: "TODO", skinColor: "#f2c9a0", sex: "female", height: 1.62, eyeColor: "#4a6b3a", hairColor: "#2d1e12", shirtColor: "#e0a030" }
     ]
   },
@@ -252,10 +264,10 @@ window.SITE_CONFIG = {
   people: [                                              // TODO replace all
     { name: "TODO Colleague 1", description: "PhD student in the department, works on TODO.", website: "https://example.com", skinColor: "#f1c8a5", sex: "male", height: 1.76, eyeColor: "#3b5a7a", hairColor: "#5a3d2b", shirtColor: "#4a7fb5", area: "desk" },
     { name: "TODO Colleague 2", description: "Researcher, works on TODO.", website: "https://example.com", skinColor: "#c68c5c", sex: "female", height: 1.66, eyeColor: "#3a2a1a", hairColor: "#1a1a1a", shirtColor: "#8e5ac8", area: "desk" },
-    { name: "TODO Professor", description: "Professor and supervisor, TODO.", website: "https://example.com", skinColor: "#f5d6b8", sex: "male", height: 1.74, eyeColor: "#556b2f", hairColor: "#bbbbbb", shirtColor: "#6d6d6d", area: "desk" },
+    { name: "TODO Professor", description: "Professor and supervisor, TODO.", website: "https://example.com", skinColor: "#f5d6b8", sex: "male", height: 1.74, eyeColor: "#556b2f", hairColor: "#bbbbbb", shirtColor: "#6d6d6d", beard: "full", beardColor: "#d0d0d0", area: "desk" },
     { name: "TODO Running friend", description: "Teammate at G.S. Valgerola.", website: "", skinColor: "#e8b98e", sex: "male", height: 1.79, eyeColor: "#3b5a7a", hairColor: "#2d1e12", shirtColor: "#ffd21f", area: "running" },
     { name: "TODO Friend 1", description: "Friend since school. TODO", website: "", skinColor: "#f2c9a0", sex: "female", height: 1.64, eyeColor: "#3b7a5a", hairColor: "#8b4513", shirtColor: "#f4a261", area: "photos" },
     { name: "TODO Friend 2", description: "Hiking buddy. TODO", website: "", skinColor: "#a86b45", sex: "male", height: 1.83, eyeColor: "#2a1a10", hairColor: "#111111", shirtColor: "#2a9d8f", area: "photos" },
-    { name: "TODO Woodworking friend", description: "Taught me how to use a chisel. TODO", website: "", skinColor: "#e8b98e", sex: "male", height: 1.72, eyeColor: "#5a3b22", hairColor: "#777777", shirtColor: "#7a5230", area: "wood" }
+    { name: "TODO Woodworking friend", description: "Taught me how to use a chisel. TODO", website: "", skinColor: "#e8b98e", sex: "male", height: 1.72, eyeColor: "#5a3b22", hairColor: "#777777", shirtColor: "#7a5230", beard: "short", beardColor: "#5c4a3a", area: "wood" }
   ]
 };

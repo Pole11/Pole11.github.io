@@ -63,7 +63,7 @@ const TABS = {
     </section>`;
   },
   Interests() {
-    const r = CFG.interests?.running, w = CFG.interests?.woodworking, mu = CFG.interests?.music;
+    const r = CFG.interests?.running, w = CFG.interests?.woodworking, mu = CFG.interests?.music, astro = CFG.interests?.astronomy;
     return `<section><h2>Personal interests</h2>
       ${r ? `<div class="b-item"><h3>Running</h3><div class="meta">${esc(r.team)}</div><p>${esc(r.description)}</p>
         <p>${Object.entries(r.pb || {}).map(([k, v]) => `${esc(k)}: <b>${esc(v)}</b>`).join(' · ')}</p>
@@ -71,6 +71,8 @@ const TABS = {
       ${w ? `<div class="b-item"><h3>Woodworking</h3><p>${esc(w.description)}</p>
         ${w.projects?.length ? `<p>${w.projects.map(esc).join(' · ')}</p>` : ''}</div>` : ''}
       ${mu ? `<div class="b-item"><h3>Live sound mixing</h3><p>${esc(mu.description)}</p></div>` : ''}
+      ${astro ? `<div class="b-item"><h3>Astronomy</h3><p>${esc(astro.description)}</p>
+        ${astro.favourites?.length ? `<p>${astro.favourites.map(esc).join(' · ')}</p>` : ''}</div>` : ''}
     </section>`;
   },
   Contact() {
