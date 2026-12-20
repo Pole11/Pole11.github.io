@@ -152,11 +152,3 @@ dl.facts dd { margin: 0; }
 #slow-banner { position: absolute; top: 4.2rem; left: 50%; transform: translateX(-50%); z-index: 5; display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; justify-content: center;
   background: var(--card); color: var(--fg); padding: .6rem .8rem; border-radius: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.35); max-width: calc(100% - 2rem); font-size: .9rem; }
 
-/* looking through the telescope */
-#scope { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
-#scope[hidden] { display: none; }
-.scope-ring { position: absolute; inset: 0; background: radial-gradient(circle closest-side, transparent 0 86%, rgba(0,0,0,.85) 90%, #000 100%); }
-.scope-ring::after { content: ""; position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 1px solid rgba(0,255,128,.45); border-radius: 50%; }
-.scope-bar { position: absolute; left: 50%; bottom: max(1.2rem, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: .8rem; align-items: center; pointer-events: auto; max-width: calc(100% - 2rem); }
-#scope-info { margin: 0; color: #cfd8ff; font-size: .9rem; text-align: center; }
-#scope-exit { flex: none; background: var(--accent); color: var(--accent-ink, #04220f); border: 0; border-radius: 999px; padding: .6rem 1.1rem; font-weight: 700; cursor: pointer; }

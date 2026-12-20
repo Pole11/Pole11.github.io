@@ -21,19 +21,8 @@ const AREA = {
   photos: { x: -12.3, z: -2 },
   family: { x: -8.6, z: 8.4 },
   concert: { x: 3, z: 11.6 },
-  center: { x: 0, z: 0 },
-  telescope: { x: 9.8, z: 6.2 }
+  center: { x: 0, z: 0 }
 };
-
-// Hole in the top of the brain (astronomy corner): a direction 32° from the top, above the
-// telescope, and its angular radius in radians.
-const HOLE_R = 0.19;
-const HOLE_DIR = (() => {
-  const az = Math.atan2(AREA.telescope.z, AREA.telescope.x), pol = 32 * Math.PI / 180;
-  return new THREE.Vector3(Math.sin(pol) * Math.cos(az), Math.cos(pol), Math.sin(pol) * Math.sin(az));
-})();
-const mulberry = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-const nearHole = (v, margin = 0.08) => v.clone().normalize().angleTo(HOLE_DIR) < HOLE_R + margin;
 
 export function createWorld(container, { isTouch = false, theme = 'light', onSlow = null } = {}) {
   /* ------------------------------------------------ renderer / scene */
@@ -107,9 +96,7 @@ export function createWorld(container, { isTouch = false, theme = 'light', onSlo
     const uni = {
       uRidge: { value: new THREE.Color('#f5aabd') },
       uGroove: { value: new THREE.Color('#e3869f') },
-      uLine: { value: new THREE.Color('#a8445f') },
-      uHoleDir: { value: HOLE_DIR },
-      uHoleR: { value: HOLE_R }
+      uLine: { value: new THREE.Color('#a8445f') }
     };
     brainMat.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, uni);
@@ -119,29 +106,19 @@ export function createWorld(container, { isTouch = false, theme = 'light', onSlo
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>
           varying vec3 vDir;
-          uniform vec3 uRidge, uGroove, uLine, uHoleDir;
-          uniform float uHoleR;
+          uniform vec3 uRidge, uGroove, uLine;
           float fold(vec3 v) {
             return 0.55 * sin(v.x * 13.0 + sin(v.z * 9.0) * 1.6) * cos(v.z * 12.0 + sin(v.y * 10.0) * 1.4)
                  + 0.25 * sin(v.y * 22.0 + v.x * 7.0);
           }`)
         .replace('#include <color_fragment>', `
           vec3 nd = normalize(vDir);
-          // torn hole that shows the night sky: ragged edge with a dark rim
-          vec3 ht1 = normalize(cross(uHoleDir, vec3(0.0, 1.0, 0.0)));
-          vec3 ht2 = cross(uHoleDir, ht1);
-          float ha = atan(dot(nd, ht2), dot(nd, ht1));
-          float hEdge = uHoleR + 0.014 * sin(ha * 7.0) + 0.009 * sin(ha * 13.0 + 1.3) + 0.005 * sin(ha * 23.0);
-          float hTh = acos(clamp(dot(nd, uHoleDir), -1.0, 1.0));
-          if (hTh < hEdge) discard;
-          float rim = 1.0 - smoothstep(0.022, 0.022 + fwidth(hTh) * 1.5, hTh - hEdge);
           float d = fold(nd);
           float aa = fwidth(d) + 1e-4;
           vec3 col = mix(uGroove, uRidge, smoothstep(-aa, aa, d - 0.12));
           // dark outline along the folds
           float line = 1.0 - smoothstep(0.035, 0.035 + aa * 1.5, abs(d + 0.25));
           col = mix(col, uLine, line);
-          col = mix(col, uLine * 0.7, rim);
           diffuseColor.rgb *= col;`);
     };
     scene.add(new THREE.Mesh(geo, brainMat));
@@ -164,15 +141,13 @@ export function createWorld(container, { isTouch = false, theme = 'light', onSlo
     const pts = [];
     for (let i = 0; i < 34; i++) {
       const th = Math.random() * Math.PI * 2, ph = 0.15 + Math.random() * 0.95;
-      const v = new THREE.Vector3(Math.sin(ph) * Math.cos(th), Math.cos(ph), Math.sin(ph) * Math.sin(th));
-      if (nearHole(v, 0.12)) { i--; continue; }
-      pts.push(v.multiplyScalar(ROOM_R - 1.1));
+      pts.push(new THREE.Vector3(Math.sin(ph) * Math.cos(th), Math.cos(ph), Math.sin(ph) * Math.sin(th)).multiplyScalar(ROOM_R - 1.1));
     }
     const nodeGeo = new THREE.SphereGeometry(0.16, 8, 6), nodeMat = new THREE.MeshBasicMaterial({ color: ACCENT });
     pts.forEach(p => { const m = new THREE.Mesh(nodeGeo, nodeMat); m.position.copy(p); scene.add(m); });
     const links = [];
     for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++)
-      if (pts[i].distanceTo(pts[j]) < 5.2 && !nearHole(pts[i].clone().add(pts[j]), 0.1)) links.push([pts[i], pts[j]]);
+      if (pts[i].distanceTo(pts[j]) < 5.2) links.push([pts[i], pts[j]]);
     const lg = new THREE.BufferGeometry().setFromPoints(links.flat());
     scene.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: ACCENT, transparent: true, opacity: 0.45 })));
     const pulseGeo = new THREE.SphereGeometry(0.1, 6, 4), pulseMat = new THREE.MeshBasicMaterial({ color: '#eafff3' });
@@ -186,130 +161,6 @@ export function createWorld(container, { isTouch = false, theme = 'light', onSlo
         m.position.lerpVectors(link[0], link[1], s);
       } });
     }
-  }
-
-  /* ------------------------------------------------ ASTRONOMY: night sky behind the hole + telescope */
-  // scope = what the telescope looks at; filled in below, used by the "look through" view
-  const scope = { on: false, eye: new THREE.Vector3(), aim: new THREE.Vector3(), yaw: 0, pitch: 0, baseYaw: 0, basePitch: 0, maxOff: 0.16 };
-  {
-    const sky = new THREE.Group(); sky.userData.dynamic = true; scene.add(sky);
-    const SKY_R = 62;
-    // deep blue gradient dome far outside the brain (only visible through the hole)
-    const skyTex = TX.canvasTex(16, 256, (g, w, h) => {
-      const gr = g.createLinearGradient(0, 0, 0, h);
-      gr.addColorStop(0, '#050816'); gr.addColorStop(0.5, '#0b1433'); gr.addColorStop(1, '#1b2a5c');
-      g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    });
-    sky.add(new THREE.Mesh(new THREE.SphereGeometry(SKY_R, 32, 16), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, depthWrite: false, fog: false })));
-
-    // round, crisp star sprites (pixel-sized, so they stay sharp when zoomed in)
-    const dot = TX.canvasTex(32, 32, (g, w) => { g.fillStyle = '#fff'; g.beginPath(); g.arc(w / 2, w / 2, w / 2 - 1, 0, 7); g.fill(); });
-    const tint = ['#ffffff', '#fff4dc', '#dce8ff', '#ffe0c0', '#cfe0ff'];
-    const starLayer = (n, size, dirFn) => {
-      const pos = [], col = [], c = new THREE.Color();
-      for (let i = 0; i < n; i++) {
-        const v = dirFn();
-        pos.push(v.x * (SKY_R - 2), v.y * (SKY_R - 2), v.z * (SKY_R - 2));
-        c.set(tint[(Math.random() * tint.length) | 0]).multiplyScalar(0.55 + Math.random() * 0.45);
-        col.push(c.r, c.g, c.b);
-      }
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-      const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size, sizeAttenuation: false, map: dot, alphaTest: 0.5, vertexColors: true, fog: false }));
-      pts.frustumCulled = false; sky.add(pts); return pts;
-    };
-    const anyDir = () => { const v = new THREE.Vector3(Math.random() * 2 - 1, Math.random() * 1.1 - 0.1, Math.random() * 2 - 1); return v.lengthSq() > 1 || v.lengthSq() < 0.01 ? anyDir() : v.normalize(); };
-    starLayer(2600, 1.6, anyDir);
-    starLayer(500, 2.6, anyDir);
-
-    // telescope on its tripod, aimed at the middle of the hole
-    const { x: tx, z: tz } = AREA.telescope;
-    const tel = new THREE.Group(); tel.position.set(tx, 0, tz); scene.add(tel);
-    const head = new THREE.Vector3(0, 1.3, 0);
-    for (let k = 0; k < 3; k++) {   // tripod legs
-      const a = k * Math.PI * 2 / 3 + 0.3, foot = new THREE.Vector3(Math.cos(a) * 0.5, 0, Math.sin(a) * 0.5);
-      const len = foot.distanceTo(head);
-      const leg = cyl(0.025, 0.035, len, '#2b2b33', 0, 0, 0, tel, 8);
-      leg.position.copy(head).add(foot).multiplyScalar(0.5);
-      leg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), head.clone().sub(foot).normalize());
-      cyl(0.04, 0.04, 0.03, '#111', foot.x, 0.015, foot.z, tel, 8);
-    }
-    cyl(0.12, 0.1, 0.12, '#3a3a44', 0, 1.3, 0, tel);
-    box(0.07, 0.22, 0.12, '#55555f', 0, 1.45, 0, tel);
-    const target = HOLE_DIR.clone().multiplyScalar(ROOM_R);
-    const pivot = new THREE.Vector3(tx, 1.55, tz);
-    const u = target.clone().sub(pivot).normalize();
-    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), u);
-    const tube = new THREE.Group(); tube.position.set(0, 1.55, 0); tube.quaternion.copy(q); tel.add(tube);
-    cyl(0.1, 0.1, 1.5, '#f2f2f0', 0, 0.25, 0, tube, 20);           // main tube
-    cyl(0.125, 0.125, 0.42, '#1d1d24', 0, 1.0, 0, tube, 20);        // dew shield
-    cyl(0.112, 0.112, 0.06, '#c8a04a', 0, -0.25, 0, tube, 20);      // gold ring
-    cyl(0.07, 0.09, 0.16, '#1d1d24', 0, -0.58, 0, tube, 14);        // focuser
-    box(0.11, 0.11, 0.11, '#2b2b33', 0, -0.7, 0, tube);             // star diagonal
-    const ep = cyl(0.035, 0.035, 0.16, '#111', 0, -0.7, 0.12, tube, 10); ep.rotation.x = Math.PI / 2; // eyepiece
-    cyl(0.03, 0.03, 0.5, '#1d1d24', 0.15, 0.35, 0, tube, 10);      // finder scope
-    const lensM = new THREE.MeshBasicMaterial({ color: '#2c4fa8' });
-    const lens = cyl(0.1, 0.1, 0.01, lensM, 0, 1.2, 0, tube, 20);
-    interactive(tel, 'telescope', 'Telescope: look through it');
-    addCircle(tx, tz, 0.55);
-    areaSign('Astronomy', 'look through the telescope', tx - 0.3, tz - 0.3, 2.9);
-
-    // where the telescope looks: from the top of the tube, along its axis
-    scope.eye.copy(pivot).addScaledVector(u, 1.3);
-    scope.aim.copy(u);
-    scope.baseYaw = Math.atan2(-u.x, -u.z);
-    scope.basePitch = Math.asin(u.y);
-    // how far you can pan before the hole's edge fills the view
-    scope.maxOff = Math.atan((HOLE_R * ROOM_R * 0.8) / target.distanceTo(scope.eye));
-
-    // things to find through the telescope: Saturn in the middle, the Moon and a star cluster nearby
-    const along = (yawOff, pitchOff, dist) => {
-      const yaw = scope.baseYaw + yawOff, pitch = scope.basePitch + pitchOff;
-      return new THREE.Vector3(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(dist).add(scope.eye);
-    };
-    const satTex = TX.canvasTex(256, 128, (g, w, h) => {
-      const bands = ['#e9d3a1', '#d9b97a', '#f0dfb5', '#c99f62', '#e6cc95', '#b98d55', '#efe0bb', '#d6b37a'];
-      for (let i = 0; i < 16; i++) { g.fillStyle = bands[i % bands.length]; g.fillRect(0, i * h / 16, w, h / 16 + 1); }
-    });
-    const saturn = new THREE.Group(); saturn.position.copy(along(0, 0, 52)); sky.add(saturn);
-    saturn.add(new THREE.Mesh(new THREE.SphereGeometry(0.75, 32, 20), new THREE.MeshBasicMaterial({ map: satTex, fog: false })));
-    const ringTex = TX.canvasTex(256, 8, (g, w, h) => {
-      const gr = g.createLinearGradient(0, 0, w, 0);
-      gr.addColorStop(0, 'rgba(210,190,150,0.0)'); gr.addColorStop(0.05, 'rgba(210,190,150,0.9)'); gr.addColorStop(0.45, 'rgba(236,220,180,1)');
-      gr.addColorStop(0.55, 'rgba(20,20,30,0.15)'); gr.addColorStop(0.62, 'rgba(225,205,165,0.95)'); gr.addColorStop(0.95, 'rgba(200,180,140,0.8)'); gr.addColorStop(1, 'rgba(200,180,140,0)');
-      g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    });
-    const ringGeo = new THREE.RingGeometry(1.0, 1.75, 96, 1);
-    { // map texture u along the radius
-      const p = ringGeo.attributes.position, uv = ringGeo.attributes.uv;
-      for (let i = 0; i < p.count; i++) uv.setXY(i, (Math.hypot(p.getX(i), p.getY(i)) - 1.0) / 0.75, 0.5);
-    }
-    const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ map: ringTex, side: THREE.DoubleSide, alphaTest: 0.35, fog: false }));
-    saturn.lookAt(scope.eye); ring.rotation.x = Math.PI / 2 - 0.42; ring.rotation.y = 0.25; saturn.add(ring); saturn.scale.setScalar(0.62);
-
-    const moonTex = TX.canvasTex(512, 256, (g, w, h) => {
-      g.fillStyle = '#d8d8d2'; g.fillRect(0, 0, w, h);
-      const rnd = mulberry(7);
-      g.fillStyle = '#b4b4ae';
-      for (let i = 0; i < 9; i++) { g.beginPath(); g.ellipse(rnd() * w, h * 0.2 + rnd() * h * 0.6, 20 + rnd() * 50, 14 + rnd() * 30, rnd() * 3, 0, 7); g.fill(); }
-      for (let i = 0; i < 70; i++) {
-        const x = rnd() * w, y = rnd() * h, r = 2 + rnd() * 9;
-        g.fillStyle = '#a8a8a2'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
-        g.fillStyle = '#ecece6'; g.beginPath(); g.arc(x - r * 0.25, y - r * 0.25, r * 0.6, 0, 7); g.fill();
-      }
-    });
-    const moon = new THREE.Mesh(new THREE.SphereGeometry(1.5, 40, 24), new THREE.MeshBasicMaterial({ map: moonTex, fog: false }));
-    moon.position.copy(along(0.12, 0.05, 56)); moon.lookAt(scope.eye); sky.add(moon);
-
-    // a dense little star cluster next to Saturn, only really visible through the telescope
-    const cdir = along(-0.09, -0.06, 1).sub(scope.eye).normalize();
-    starLayer(260, 1.6, () => {
-      const v = cdir.clone().add(new THREE.Vector3((Math.random() - 0.5), (Math.random() - 0.5), (Math.random() - 0.5)).multiplyScalar(0.07 * Math.random()));
-      return v.normalize();
-    });
-
-    animated.push({ update: t => { lensM.color.setHSL(0.6, 0.6, 0.3 + 0.05 * Math.sin(t * 2)); } });
   }
 
   /* ------------------------------------------------ people helper */
@@ -1103,7 +954,6 @@ export function createWorld(container, { isTouch = false, theme = 'light', onSlo
     setOverlay(true);
   }
   function closeAll() {
-    if (scope.on) exitScope();
     if (!$('panel').hidden) { $('panel').hidden = true; setOverlay(false); }
     if (!$('laptop').hidden) laptop.close();
   }
@@ -1112,28 +962,9 @@ export function createWorld(container, { isTouch = false, theme = 'light', onSlo
 
   const link = (url, label, cls = '') => { const u = safeUrl(url); return u ? `<a class="btn-link ${cls}" href="${esc(u)}" target="_blank" rel="noopener">${esc(label)}</a>` : ''; };
 
-  // looking through the telescope: narrow field of view from the top of the tube, drag to pan
-  const BASE_FOV = camera.fov;
-  function enterScope() {
-    scope.on = true; scope.yaw = 0; scope.pitch = 0;
-    keys.clear(); joy.x = joy.y = 0;
-    const A = CFG.interests?.astronomy || {};
-    $('scope-info').textContent = A.telescopeCaption || 'Saturn, the Moon and a star cluster. Drag to look around.';
-    $('scope').hidden = false; $('action-btn').hidden = true; $('hover-label').hidden = true;
-    $('joystick').style.visibility = 'hidden'; $('crosshair').hidden = true;
-    camera.fov = 5; camera.updateProjectionMatrix();
-  }
-  function exitScope() {
-    scope.on = false; $('scope').hidden = true;
-    $('joystick').style.visibility = ''; $('crosshair').hidden = false;
-    camera.fov = BASE_FOV; camera.updateProjectionMatrix();
-  }
-  $('scope-exit').onclick = exitScope;
-
   function act(info) {
     const me = CFG.me || {};
     switch (info.kind) {
-      case 'telescope': return enterScope();
       case 'laptop': return laptop.open();
       case 'cv': return openPanel(`<h2>Curriculum Vitae</h2><p><b>${esc(fullName())}</b>, ${esc(me.workingStatus)} at ${esc(me.affiliation)}</p>
         <ul>${(CFG.cv?.summary || []).map(s => `<li>${esc(s)}</li>`).join('')}</ul>
@@ -1224,7 +1055,6 @@ export function createWorld(container, { isTouch = false, theme = 'light', onSlo
   addEventListener('keydown', e => {
     if (e.key === 'Escape') return closeAll();
     if (!inputEnabled || overlayOpen || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
-    if (scope.on) { if (e.key === 'e' || e.key === 'E' || e.key === 'Enter') exitScope(); return; }
     if (e.key === 'e' || e.key === 'E' || e.key === 'Enter') { if (near) act(near.userData.interactive); return; }
     keys.add(e.code);
     if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
@@ -1243,24 +1073,17 @@ export function createWorld(container, { isTouch = false, theme = 'light', onSlo
   canvas.addEventListener('pointermove', e => {
     if (look && e.pointerId === look.id) {
       const sens = e.pointerType === 'mouse' ? 0.0045 : 0.007;
-      if (scope.on) {   // pan slowly inside the hole
-        const k = sens * camera.fov / BASE_FOV, m = scope.maxOff;
-        scope.yaw = THREE.MathUtils.clamp(scope.yaw - (e.clientX - look.x) * k, -m, m);
-        scope.pitch = THREE.MathUtils.clamp(scope.pitch - (e.clientY - look.y) * k, -m, m);
-        look.x = e.clientX; look.y = e.clientY; look.moved = true;
-        return;
-      }
       player.yaw -= (e.clientX - look.x) * sens;
       player.pitch = THREE.MathUtils.clamp(player.pitch - (e.clientY - look.y) * sens, -1.2, 1.2);
       look.x = e.clientX; look.y = e.clientY;
       if (Math.hypot(e.clientX - look.sx, e.clientY - look.sy) > 6) look.moved = true;
-    } else if (e.pointerType === 'mouse' && inputEnabled && !overlayOpen && !scope.on) hover(e);
+    } else if (e.pointerType === 'mouse' && inputEnabled && !overlayOpen) hover(e);
   });
   const endLook = e => {
     if (!look || e.pointerId !== look.id) return;
     const clicked = !look.moved && e.type === 'pointerup';
     look = null;
-    if (clicked && !scope.on) click(e.clientX, e.clientY);
+    if (clicked) click(e.clientX, e.clientY);
   };
   canvas.addEventListener('pointerup', endLook);
   canvas.addEventListener('pointercancel', endLook);
@@ -1340,12 +1163,12 @@ export function createWorld(container, { isTouch = false, theme = 'light', onSlo
       near = best;
       if (near) {
         const info = near.userData.interactive;
-        const verb = { laptop: 'Use the laptop', cv: 'Open my CV', running: 'See my running', wood: 'See my woodworking', servers: 'See my projects', telescope: 'Look through the telescope', photo: 'Look at the photo', certificate: 'Look at the certificate', family: 'Family', concert: 'Mix the band', me: `Who is ${CFG.me?.name || 'this'}?` }[info.kind]
+        const verb = { laptop: 'Use the laptop', cv: 'Open my CV', running: 'See my running', wood: 'See my woodworking', servers: 'See my projects', photo: 'Look at the photo', certificate: 'Look at the certificate', family: 'Family', concert: 'Mix the band', me: `Who is ${CFG.me?.name || 'this'}?` }[info.kind]
           || `Who is ${info.data?.name || 'this'}?`;
         ab.textContent = (isTouch ? '' : 'E · ') + verb;
       }
     }
-    ab.hidden = !near || overlayOpen || !inputEnabled || scope.on;
+    ab.hidden = !near || overlayOpen || !inputEnabled;
   }
 
   function collide() {
@@ -1381,13 +1204,11 @@ export function createWorld(container, { isTouch = false, theme = 'light', onSlo
     ['Photos', [-9.7, -2, AREA.photos]],
     ['Family', [-5.4, 5.4, AREA.family]],
     ['Concert', [-2.2, 5.2, { x: 3, z: 11.6 }]],
-    ['Mixer (X32)', [1.6, 3.7, { x: 3, z: 4.4 }]],
-    ['Telescope', [8.0, 4.4, AREA.telescope]]
+    ['Mixer (X32)', [1.6, 3.7, { x: 3, z: 4.4 }]]
   ];
   const sel = $('places');
   sel.innerHTML = PLACES.map(([n], i) => `<option value="${i}">${esc(n)}</option>`).join('');
   sel.onchange = () => {
-    if (scope.on) exitScope();
     const p = PLACES[+sel.value][1];
     if (p) {
       const [px, pz, target] = p;
@@ -1414,7 +1235,7 @@ export function createWorld(container, { isTouch = false, theme = 'light', onSlo
   function tick(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     const t = now / 1000;
-    if (inputEnabled && !overlayOpen && !scope.on) {
+    if (inputEnabled && !overlayOpen) {
       let f = 0, s = 0;
       if (keys.has('KeyW') || keys.has('ArrowUp')) f += 1;
       if (keys.has('KeyS') || keys.has('ArrowDown')) f -= 1;
@@ -1432,13 +1253,8 @@ export function createWorld(container, { isTouch = false, theme = 'light', onSlo
         collide();
       }
     }
-    if (scope.on) {
-      camera.position.copy(scope.eye);
-      camera.rotation.set(scope.basePitch + scope.pitch, scope.baseYaw + scope.yaw, 0);
-    } else {
-      camera.position.set(player.x, EYE, player.z);
-      camera.rotation.set(player.pitch, player.yaw, 0);
-    }
+    camera.position.set(player.x, EYE, player.z);
+    camera.rotation.set(player.pitch, player.yaw, 0);
 
     const beat = 60 / audio.bpm;
     for (const a of animated) a.update(t, dt);
