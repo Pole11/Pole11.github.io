@@ -218,7 +218,7 @@ export function createWorld(container, { isTouch = false, theme = 'light', onSlo
     screen.position.set(0, 0.125, 0.0056); hinge.add(screen);
     const back = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.24), new THREE.MeshLambertMaterial({ map: TX.laptopBackTex() }));
     back.position.set(0, 0.12, -0.0056); back.rotation.y = Math.PI; hinge.add(back);
-    interactive(lap, 'laptop', 'Laptop: chat with BrainGPT or send me an email');
+    interactive(lap, 'laptop', `Laptop: chat with ${CFG.chat?.botName || 'the assistant'} or send me an email`);
 
     // CV paper
     const cv = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.42), new THREE.MeshLambertMaterial({ map: TX.paperTex() }));

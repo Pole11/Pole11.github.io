@@ -84,7 +84,7 @@ window.SITE_CONFIG = {
       name: "Smart Glasses PCB and Firmware",
       description: "Development of the PCB for the sensor probe and firmware for a pair of smart glasses",
       url: "",
-      tags: ["Embedded Systems", "Wearables", "PCB Design"],
+      tags: ["Embedded Systems", "Wearables", "PCB Design", "Low Power Design"],
       status: "Done"
     }
   ],
