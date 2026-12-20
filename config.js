@@ -232,7 +232,7 @@ window.SITE_CONFIG = {
       { name: "", description: "Keys", skinColor: "#c68c5c", sex: "female", height: 1.66, eyeColor: "#3a2a1a", hairColor: "#1a1a1a", shirtColor: "#2a9d8f", role: "keys" },
       { name: "", description: "Drums", skinColor: "#f5d0b0", sex: "male", height: 1.76, eyeColor: "#4a6b3a", hairColor: "#6b4226", shirtColor: "#ff6b35", role: "drums" }
     ],
-    crowdSize: 18
+    crowdSize: 12
   },
 
   // Everyone else standing around in the brain. You cannot talk to them,
