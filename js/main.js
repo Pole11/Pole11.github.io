@@ -132,7 +132,7 @@ function loadWorld() {
   $('loading').hidden = false;
   $('btn-enter').disabled = true;
   worldLoading = import('./world.js').then(mod => {
-    world = mod.createWorld($('canvas-wrap'), { isTouch, theme: currentTheme() });
+    world = mod.createWorld($('canvas-wrap'), { isTouch, theme: currentTheme(), onSlow: () => { $('slow-banner').hidden = false; } });
     $('loading').hidden = true;
     $('btn-enter').disabled = false;
     return world;
@@ -159,6 +159,8 @@ setTheme(currentTheme());
 $('tb-name').textContent = fullName();
 $('intro-name').textContent = CFG.me?.name || '';
 $('btn-boring').onclick = showBoring;
+$('slow-boring').onclick = () => { $('slow-banner').hidden = true; showBoring(); };
+$('slow-keep').onclick = () => { $('slow-banner').hidden = true; };
 $('btn-boring2').onclick = showBoring;
 $('btn-fun').onclick = showFun;
 $('btn-enter').onclick = () => { $('intro').hidden = true; world?.start(); };

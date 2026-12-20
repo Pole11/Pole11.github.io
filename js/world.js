@@ -4,6 +4,7 @@ import { makePerson, animatePerson, mat, setOutfit } from './people.js';
 import * as TX from './textures.js';
 import { createConcertAudio } from './audio.js';
 import { createLaptop } from './laptop.js';
+import { vcMaterial, isPlain, bake, concat } from './merge.js';
 
 const $ = id => document.getElementById(id);
 const ACCENT = '#00ff80';
@@ -23,10 +24,12 @@ const AREA = {
   center: { x: 0, z: 0 }
 };
 
-export function createWorld(container, { isTouch = false, theme = 'light' } = {}) {
+export function createWorld(container, { isTouch = false, theme = 'light', onSlow = null } = {}) {
   /* ------------------------------------------------ renderer / scene */
   const renderer = new THREE.WebGLRenderer({ antialias: !isTouch, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isTouch ? 1.5 : 2));
+  const maxPR = Math.min(window.devicePixelRatio || 1, isTouch ? 1.5 : 2);
+  let pixelRatio = maxPR;
+  renderer.setPixelRatio(pixelRatio);
   renderer.setSize(container.clientWidth, container.clientHeight);
   container.appendChild(renderer.domElement);
 
@@ -149,7 +152,7 @@ export function createWorld(container, { isTouch = false, theme = 'light' } = {}
     scene.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: ACCENT, transparent: true, opacity: 0.45 })));
     const pulseGeo = new THREE.SphereGeometry(0.1, 6, 4), pulseMat = new THREE.MeshBasicMaterial({ color: '#eafff3' });
     for (let k = 0; k < 14 && links.length; k++) {
-      const m = new THREE.Mesh(pulseGeo, pulseMat); scene.add(m);
+      const m = new THREE.Mesh(pulseGeo, pulseMat); m.userData.dynamic = true; scene.add(m);
       let link = links[(Math.random() * links.length) | 0], s = Math.random();
       const speed = 0.25 + Math.random() * 0.4;
       animated.push({ update: (t, dt) => {
@@ -264,8 +267,8 @@ export function createWorld(container, { isTouch = false, theme = 'light' } = {}
           const front = new THREE.Mesh(new THREE.PlaneGeometry(RW - 0.06, RH - 0.1), new THREE.MeshLambertMaterial({ map: frontTex }));
           front.position.set(0, RH / 2, RD / 2 + 0.001); r.add(front);
           for (let i = 0; i < 16; i++) {
-            const led = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.014, 0.004), new THREE.MeshBasicMaterial({ color: i % 4 === 0 ? '#3fa9ff' : ACCENT }));
-            led.position.set(RW / 2 - 0.09, 0.15 + i * 0.13, RD / 2 + 0.004); r.add(led); leds.push(led);
+            const led = new THREE.Object3D();   // marker; all LEDs are drawn by two instanced meshes below
+            led.position.set(RW / 2 - 0.09, 0.15 + i * 0.13, RD / 2 + 0.004); led.userData.blue = i % 4 === 0; r.add(led); leds.push(led);
           }
           // spaghetti: patch cables looping across the front
           const F = RD / 2 + 0.01;
@@ -296,8 +299,21 @@ export function createWorld(container, { isTouch = false, theme = 'light' } = {}
         }
         addBox(row.x, z0 + (N - 1) * RW / 2, RD + 0.05, N * RW + 0.05);
       });
+      // blinking LEDs: one instanced mesh per colour (2 draw calls for all of them)
+      racks.updateMatrixWorld(true);
+      const ledGeo = new THREE.BoxGeometry(0.014, 0.014, 0.004), zero = new THREE.Matrix4().makeScale(0, 0, 0);
+      const ledSets = [false, true].map(blue => {
+        const list = leds.filter(l => l.userData.blue === blue);
+        const im = new THREE.InstancedMesh(ledGeo, new THREE.MeshBasicMaterial({ color: blue ? '#3fa9ff' : ACCENT }), list.length);
+        list.forEach((l, i) => im.setMatrixAt(i, l.matrixWorld));
+        im.userData.dynamic = true; im.frustumCulled = false; scene.add(im);
+        return { im, list };
+      });
       let ledT = 0;
-      animated.push({ update: (t, dt) => { ledT += dt; if (ledT > 0.15) { ledT = 0; leds.forEach(l => { l.visible = Math.random() > 0.35; }); } } });
+      animated.push({ update: (t, dt) => {
+        ledT += dt; if (ledT < 0.15) return; ledT = 0;
+        for (const { im, list } of ledSets) { list.forEach((l, i) => im.setMatrixAt(i, Math.random() > 0.35 ? l.matrixWorld : zero)); im.instanceMatrix.needsUpdate = true; }
+      } });
       interactive(racks, 'servers', 'Server racks: my projects');
       areaSign('Projects', 'click the servers', -6.4, z0 + 1.4, 3.1);
     }
@@ -516,7 +532,7 @@ export function createWorld(container, { isTouch = false, theme = 'light' } = {}
     const hs = new THREE.Shape();
     hs.moveTo(0, -0.5); hs.bezierCurveTo(-0.9, 0.1, -0.5, 0.8, 0, 0.35); hs.bezierCurveTo(0.5, 0.8, 0.9, 0.1, 0, -0.5);
     const heart = new THREE.Mesh(new THREE.ExtrudeGeometry(hs, { depth: 0.2, bevelEnabled: true, bevelSize: 0.06, bevelThickness: 0.06, bevelSegments: 3 }), mat('#e63950'));
-    heart.geometry.center();
+    heart.geometry.center(); heart.userData.dynamic = true;
     heart.position.set(x + 0.4, 2.4, z - 0.4);
     scene.add(heart);
     animated.push({ update: t => { heart.rotation.y = t * 0.8; const s = 1 + Math.max(0, Math.sin(t * 5)) * 0.08; heart.scale.setScalar(s); } });
@@ -563,7 +579,7 @@ export function createWorld(container, { isTouch = false, theme = 'light' } = {}
     for (const s of [-1, 1]) {
       const sp = box(0.9, 1.8, 0.8, '#1a1a1f', x + s * 4.2, 0.9, z - 0.8);
       for (const yy of [0.5, 1.3]) {
-        const cone = cyl(0.28, 0.28, 0.02, '#444', x + s * 4.2, yy, z - 1.21); cone.rotation.x = Math.PI / 2;
+        const cone = cyl(0.28, 0.28, 0.02, '#444', x + s * 4.2, yy, z - 1.21); cone.rotation.x = Math.PI / 2; cone.userData.dynamic = true;
         animated.push({ update: t => { cone.scale.setScalar(1 + Math.max(0, Math.sin(t * Math.PI * 2 * audio.bpm / 60)) * 0.06); } });
       }
       addBox(x + s * 4.2, z - 0.8, 1.0, 0.9);
@@ -574,7 +590,7 @@ export function createWorld(container, { isTouch = false, theme = 'light' } = {}
     beamCols.forEach((c, i) => {
       const beam = new THREE.Mesh(new THREE.ConeGeometry(0.9, 4.2, 16, 1, true), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.16, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
       beam.geometry.translate(0, -2.1, 0);
-      const holder = new THREE.Group(); holder.position.set(x - 2.6 + i * 1.75, 4.2, z - 1.4); holder.add(beam); scene.add(holder);
+      const holder = new THREE.Group(); holder.position.set(x - 2.6 + i * 1.75, 4.2, z - 1.4); holder.add(beam); holder.userData.dynamic = true; scene.add(holder);
       animated.push({ update: t => { holder.rotation.x = -0.5 + Math.sin(t * 0.9 + i) * 0.35; holder.rotation.z = Math.sin(t * 0.7 + i * 2) * 0.45; } });
     });
     // stage spots per role (x offset from stage centre, z offset), used in order
@@ -700,9 +716,11 @@ export function createWorld(container, { isTouch = false, theme = 'light' } = {}
     const { faderU, slotTop, slotBot } = lowTex.userData;
     faderU.forEach((u, i) => {
       const [fx] = low.userData.at(u, 0);
-      const cap = new THREE.Group(); low.add(cap);
-      cap.add(new THREE.Mesh(capGeo, mat(i === faderU.length - 1 ? '#3a3c41' : '#4a4d53')));
-      const ln = new THREE.Mesh(lineGeo, mat('#ffffff')); ln.position.y = 0.016; cap.add(ln);
+      const cap = new THREE.Group(); cap.userData.dynamic = true; low.add(cap);
+      // cap + white index line baked into one vertex-coloured mesh
+      const capCol = new THREE.Color(i === faderU.length - 1 ? '#3a3c41' : '#4a4d53');
+      cap.add(new THREE.Mesh(concat([bake(capGeo, new THREE.Matrix4(), { color: capCol }),
+        bake(lineGeo, new THREE.Matrix4().makeTranslation(0, 0.016, 0), { color: new THREE.Color('#ffffff') })]), vcMaterial));
       cap.position.set(fx, 0.017, 0);
       faders.push({ cap, ph: Math.random() * 6, lvl: 0.55 + Math.random() * 0.2 });
     });
@@ -742,7 +760,7 @@ export function createWorld(container, { isTouch = false, theme = 'light' } = {}
 
   /* ------------------------------------------------ hamster on the ceiling (look straight up) */
   {
-    const H = new THREE.Group(); H.position.set(1.6, 12.2, 1.2); H.rotation.order = 'YXZ'; H.rotation.y = Math.atan2(-1.6, 1.8); H.rotation.x = 0.3; H.scale.setScalar(2.4); scene.add(H);
+    const H = new THREE.Group(); H.position.set(1.6, 12.2, 1.2); H.rotation.order = 'YXZ'; H.rotation.y = Math.atan2(-1.6, 1.8); H.rotation.x = 0.3; H.scale.setScalar(2.4); H.userData.dynamic = true; scene.add(H);
     // rod into the ceiling + axle
     cyl(0.05, 0.05, 1.6, '#b9bec6', 0, 1.6, 0, H);
     cyl(0.04, 0.04, 0.7, '#b9bec6', 0, 0, 0, H).rotation.x = Math.PI / 2;
@@ -888,6 +906,38 @@ export function createWorld(container, { isTouch = false, theme = 'light' } = {}
       p.addScaledVector(v, dt);
     }
   } });
+
+  /* ------------------------------------------------ merge everything that never moves */
+  // Hundreds of small boxes become a handful of big meshes (one per textured material, plus one
+  // vertex-coloured mesh for all plain colours). Moving things (people, faders, lights, hamster...)
+  // are left alone. Clickable objects keep an invisible copy so clicks still find them.
+  {
+    scene.updateMatrixWorld(true);
+    const hidden = new THREE.MeshBasicMaterial({ visible: false });
+    const flagged = o => { for (let q = o; q; q = q.parent) if (q.userData.dynamic || people.includes(q)) return true; return false; };
+    const pickable = o => { for (let q = o; q; q = q.parent) if (q.userData.interactive) return true; return false; };
+    const buckets = new Map();
+    const victims = [];
+    scene.traverse(o => {
+      if (!o.isMesh || o.isInstancedMesh || Array.isArray(o.material)) return;
+      const m = o.material;
+      if (!m.visible || m.transparent || flagged(o)) return;
+      victims.push(o);
+    });
+    for (const o of victims) {
+      const m = o.material, plain = isPlain(m);
+      const key = plain ? 'vc' : m.uuid;
+      if (!buckets.has(key)) buckets.set(key, { material: plain ? vcMaterial : m, geos: [] });
+      buckets.get(key).geos.push(bake(o.geometry, o.matrixWorld, plain ? { color: m.color } : {}));
+      if (pickable(o)) o.material = hidden; else o.parent.remove(o);
+    }
+    for (const { material, geos } of buckets.values()) {
+      const merged = new THREE.Mesh(concat(geos), material);
+      merged.frustumCulled = false;
+      scene.add(merged);
+      geos.forEach(g => g.dispose());
+    }
+  }
 
   /* ------------------------------------------------ audio + laptop + panels */
   const audio = createConcertAudio(CFG.concert?.audioSrc || '');
@@ -1220,6 +1270,28 @@ export function createWorld(container, { isTouch = false, theme = 'light' } = {}
 
     if (frame++ % 6 === 0) updateNear();
     renderer.render(scene, camera);
+    watchFps(now);
+  }
+
+  // Frame-rate watcher: on a slow device, lower the rendering resolution step by step;
+  // if it is still slow at the lowest resolution, offer boring mode (once).
+  const MIN_PR = 0.6;
+  const perf = { start: 0, frames: 0, slowAtMin: 0, offered: false };
+  function watchFps(now) {
+    if (!inputEnabled || document.hidden) { perf.start = 0; return; }
+    if (!perf.start) { perf.start = now; perf.frames = 0; return; }
+    perf.frames++;
+    const span = now - perf.start;
+    if (span < 2000) return;
+    const fps = perf.frames * 1000 / span;
+    perf.start = now; perf.frames = 0;
+    if (fps < 45 && pixelRatio > MIN_PR + 0.01) {
+      pixelRatio = Math.max(MIN_PR, pixelRatio - 0.25);
+      renderer.setPixelRatio(pixelRatio);
+      onResize();
+    } else if (fps < 24 && pixelRatio <= MIN_PR + 0.01) {
+      if (++perf.slowAtMin >= 2 && !perf.offered) { perf.offered = true; onSlow?.(fps); }
+    } else perf.slowAtMin = 0;
   }
 
   function onResize() {
@@ -1245,6 +1317,7 @@ export function createWorld(container, { isTouch = false, theme = 'light' } = {}
     },
     resume() { onResize(); inputEnabled = true; run(); audio.resume(); },
     setTheme,
+    get pixelRatio() { return pixelRatio; },
     teleport(x, z, yaw = 0, pitch = 0) { player.x = x; player.z = z; player.yaw = yaw; player.pitch = pitch; }
   };
 }

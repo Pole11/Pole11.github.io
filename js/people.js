@@ -1,5 +1,6 @@
 import * as THREE from '../vendor/three.module.js';
 import { textSprite } from './textures.js';
+import { vcMaterial, isPlain, bake, concat } from './merge.js';
 
 const matCache = new Map();
 export function mat(color, extra = {}) {
@@ -96,10 +97,22 @@ export function makePerson(p, { label = true, interactive = true, kind = 'person
   if (interactive) {
     root.userData.interactive = { kind, data: p, label: p.name, range: 6 };
   }
+  // fewer draw calls: merge the plain-coloured pieces of each moving part into one mesh.
+  // (My own avatar stays unmerged because it changes clothes.)
+  if (kind !== 'me') for (const part of [body, headG, ...arms, ...legs]) compactGroup(part);
   return root;
 }
 
 // Per-frame animation. beat = seconds per beat (concert sync)
+function compactGroup(group) {
+  const meshes = group.children.filter(c => c.isMesh && isPlain(c.material));
+  if (meshes.length < 2) return;
+  const geos = meshes.map(m => { m.updateMatrix(); return bake(m.geometry, m.matrix, { color: m.material.color }); });
+  meshes.forEach(m => group.remove(m));
+  group.add(new THREE.Mesh(concat(geos), vcMaterial));
+  geos.forEach(g => g.dispose());
+}
+
 // Swap clothes: { shirt, sleeves, shorts, shoes } colours or materials; null = back to normal
 export function setOutfit(pers, o) {
   const P = pers.userData.parts, O = pers.userData.outfit;

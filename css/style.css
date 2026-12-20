@@ -149,3 +149,5 @@ dl.facts dd { margin: 0; }
 .panel-card .proj { border-left: 3px solid var(--accent); padding: .1rem 0 .1rem .9rem; margin-bottom: 1rem; }
 .panel-card .proj h3 { margin: 0 0 .2rem; font-size: 1.05rem; }
 .panel-card .proj p { margin: .2rem 0; }
+#slow-banner { position: absolute; top: 4.2rem; left: 50%; transform: translateX(-50%); z-index: 5; display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; justify-content: center;
+  background: var(--card); color: var(--fg); padding: .6rem .8rem; border-radius: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.35); max-width: calc(100% - 2rem); font-size: .9rem; }
