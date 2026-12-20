@@ -408,3 +408,40 @@ export function x32ScreenTex() {
   tex.userData.draw(0);
   return tex;
 }
+
+// Front of a server rack: 1U/2U servers with drive bays and vents
+export function rackFrontTex() {
+  return canvasTex(296, 1004, (g, w, h) => {
+    g.fillStyle = '#0d0e10'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#3a3d43'; g.fillRect(0, 0, 10, h); g.fillRect(w - 10, 0, 10, h);
+    for (let y = 0; y < h; y += 4) { g.fillStyle = '#55585f'; g.fillRect(3, y, 4, 1); g.fillRect(w - 7, y, 4, 1); }
+    const units = [2, 1, 1, 2, 1, 2, 2, 1, 1, 2, 1, 1, 2, 1, 2];
+    let y = 20;
+    units.forEach((u, i) => {
+      const hh = u * 44 - 4;
+      if (y + hh > h - 10) return;
+      g.fillStyle = i % 3 ? '#c9ccd2' : '#2b2d33'; g.fillRect(14, y, w - 28, hh);
+      // drive bays
+      const bays = u === 2 ? 8 : 4;
+      for (let b = 0; b < bays; b++) {
+        g.fillStyle = i % 3 ? '#8d9098' : '#4a4d53';
+        g.fillRect(24 + b * ((w - 120) / bays), y + 6, (w - 120) / bays - 4, hh - 12);
+      }
+      // vents
+      g.fillStyle = '#111';
+      for (let v = 0; v < 5; v++) g.fillRect(w - 88 + v * 10, y + 8, 5, hh - 16);
+      y += hh + 4;
+    });
+  });
+}
+
+// Top of the Alveo U55C card shroud: black with metal fins and its name
+export function alveoTex() {
+  return canvasTex(512, 336, (g, w, h) => {
+    g.fillStyle = '#141416'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#7d828a'; for (let x = 30; x < w - 30; x += 14) g.fillRect(x, 30, 6, h - 60);
+    g.fillStyle = '#141416'; g.fillRect(w * 0.18, h * 0.36, w * 0.64, h * 0.28);
+    g.fillStyle = '#e6e8eb'; g.font = '700 46px system-ui, sans-serif'; g.textAlign = 'center';
+    g.fillText('ALVEO U55C', w / 2, h / 2 + 16);
+  });
+}

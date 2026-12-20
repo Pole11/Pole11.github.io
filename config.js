@@ -41,20 +41,20 @@ window.SITE_CONFIG = {
       height: 1.80,
       eyeColor: "#3e2800",
       hairColor: "#0b0602",
-      shirtColor: "#222831"
+      shirtColor: "#00ff80"
     },
     links: {
       github: "https://github.com/Pole11",
       linkedin: "",
       strava: "https://www.strava.com/athletes/105660980",
-      website: ""
+      website: "https://pole11.github.io/"
     }
   },
 
   // Knowledge / skills, grouped
   knowledge: [
-    { area: "Programming", items: ["VHDL", "Verilog", "C", "C++ (HLS)", "Java", "Python", "Bash"] },
-    { area: "Audio", items: ["Live sound mixing"] },
+    { area: "Computers", items: ["Linux", "VHDL", "Verilog", "C", "C++ (HLS)", "Java", "Python", "Bash", "Git"] },
+    { area: "Audio", items: ["Live sound mixing", "Studio recording"] },
     { area: "Languages", items: ["Italian (native)", "English"] }
   ],
 
@@ -121,6 +121,9 @@ window.SITE_CONFIG = {
     { src: "assets/photos/me-01.jpeg", caption: "Me graduating in the bachelor's" },
     { src: "assets/photos/me-02.png", caption: "Me running" },
     { src: "assets/photos/me-00.png", caption: "Me happy after a hike with my friends" },
+    { src: "assets/photos/mountains-00.jpeg", caption: "Loving the mountains" },
+    { src: "assets/photos/mountains-01.jpeg", caption: "Camping is crazy!" },
+    { src: "assets/photos/mooo.jpeg", caption: "We have a new friend" },
   ],
 
   graduation: {
@@ -199,7 +202,6 @@ window.SITE_CONFIG = {
     "Pace 4:00/km?",
     "Coffee first",
     "Long run on Sunday",
-    "I am. Fear not",
     "Call mum",
     "Ho spento il gas?"
   ],
@@ -222,13 +224,13 @@ window.SITE_CONFIG = {
     audioSrc: "",
     // role: "singer" | "acoustic" | "electric" | "bass" | "keys" | "drums"
     band: [
-      { name: "Marti", description: "Lead vocals", skinColor: "#d9a27a", sex: "female", height: 1.68, eyeColor: "#3a2a1a", hairColor: "#a0522d", shirtColor: "#e63946", role: "singer" },
-      { name: "Luci", description: "Vocals", skinColor: "#f5d6b8", sex: "female", height: 1.63, eyeColor: "#3b5a7a", hairColor: "#e0c068", shirtColor: "#8e5ac8", role: "singer" },
-      { name: "Leo", description: "Acoustic guitar", skinColor: "#e8b98e", sex: "male", height: 1.78, eyeColor: "#5a3b22", hairColor: "#3a2a1c", shirtColor: "#f4f1de", role: "acoustic" },
-      { name: "Teo", description: "Electric guitar", skinColor: "#f1c8a5", sex: "male", height: 1.82, eyeColor: "#2e5c8a", hairColor: "#111111", shirtColor: "#222222", role: "electric" },
-      { name: "Luca", description: "Bass", skinColor: "#8d5a3b", sex: "male", height: 1.85, eyeColor: "#2a1a10", hairColor: "#111111", shirtColor: "#457b9d", role: "bass" },
-      { name: "Eli", description: "Keys", skinColor: "#c68c5c", sex: "female", height: 1.66, eyeColor: "#3a2a1a", hairColor: "#1a1a1a", shirtColor: "#2a9d8f", role: "keys" },
-      { name: "Dani", description: "Drums", skinColor: "#f5d0b0", sex: "male", height: 1.76, eyeColor: "#4a6b3a", hairColor: "#6b4226", shirtColor: "#ff6b35", role: "drums" }
+      { name: "", description: "Lead vocals", skinColor: "#d9a27a", sex: "female", height: 1.68, eyeColor: "#3a2a1a", hairColor: "#a0522d", shirtColor: "#e63946", role: "singer" },
+      { name: "", description: "Vocals", skinColor: "#f5d6b8", sex: "female", height: 1.63, eyeColor: "#3b5a7a", hairColor: "#e0c068", shirtColor: "#8e5ac8", role: "singer" },
+      { name: "", description: "Acoustic guitar", skinColor: "#e8b98e", sex: "male", height: 1.78, eyeColor: "#5a3b22", hairColor: "#3a2a1c", shirtColor: "#f4f1de", role: "acoustic" },
+      { name: "", description: "Electric guitar", skinColor: "#f1c8a5", sex: "male", height: 1.82, eyeColor: "#2e5c8a", hairColor: "#111111", shirtColor: "#222222", role: "electric" },
+      { name: "", description: "Bass", skinColor: "#8d5a3b", sex: "male", height: 1.85, eyeColor: "#2a1a10", hairColor: "#111111", shirtColor: "#457b9d", role: "bass" },
+      { name: "", description: "Keys", skinColor: "#c68c5c", sex: "female", height: 1.66, eyeColor: "#3a2a1a", hairColor: "#1a1a1a", shirtColor: "#2a9d8f", role: "keys" },
+      { name: "", description: "Drums", skinColor: "#f5d0b0", sex: "male", height: 1.76, eyeColor: "#4a6b3a", hairColor: "#6b4226", shirtColor: "#ff6b35", role: "drums" }
     ],
     crowdSize: 18
   },
@@ -238,7 +240,7 @@ window.SITE_CONFIG = {
   people: [
     //{ name: "Colleague", description: "", website: "", skinColor: "#f1c8a5", sex: "male", height: 1.76, eyeColor: "#3b5a7a", hairColor: "#5a3d2b", shirtColor: "#4a7fb5", area: "desk" },
     //{ name: "Colleague", description: "Researcher, works on TODO.", website: "https://example.com", skinColor: "#c68c5c", sex: "female", height: 1.66, eyeColor: "#3a2a1a", hairColor: "#1a1a1a", shirtColor: "#8e5ac8", area: "desk" },
-    { name: "Gianni Antichi", description: "Professor", website: "https://gianniantichi.github.io/", skinColor: "#f5d6b8", sex: "male", height: 1.74, eyeColor: "#556b2f", hairColor: "#f5d6b8",  beard: "short", beardColor: "#604e3e", shirtColor: "#6d6d6d", area: "desk" },
+    { name: "Gianni Antichi", description: "Professor", website: "https://gianniantichi.github.io/", skinColor: "#f5d6b8", sex: "male", height: 1.74, eyeColor: "#556b2f", hairColor: "#f5d6b8",  beard: "short", beardColor: "#604e3e", shirtColor: "#6d6d6d", area: "desk" }, // "full" | "short" | "moustache" | false
     //{ name: "Costin Raiciu", description: "Professor and supervisor, TODO.", website: "https://cs.pub.ro/team/costin.raiciu", skinColor: "#f5d6b8", sex: "male", height: 1.74, eyeColor: "#556b2f", hairColor: "#bbbbbb", shirtColor: "#6d6d6d", area: "desk" },
     { name: "Gio", description: "Future Olympian", website: "", skinColor: "#e8b98e", sex: "male", height: 1.79, eyeColor: "#3b5a7a", hairColor: "#2d1e12", shirtColor: "#62ff1f", area: "running" },
     { name: "Marco", description: "Kindest person I know", website: "", skinColor: "#e4cdb6", sex: "male", height: 1.90, eyeColor: "#6a4608", hairColor: "#2d1e12", shirtColor: "#ff0000", area: "running" },

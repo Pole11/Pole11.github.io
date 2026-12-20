@@ -162,7 +162,7 @@ export function createWorld(container, { isTouch = false, theme = 'light' } = {}
 
   /* ------------------------------------------------ people helper */
   const SPOTS = {
-    desk: [[-2.4, -7.7], [2.5, -7.8], [-4.6, -8.0], [-3.4, -11.6], [3.2, -11.4], [-1.2, -12.2]],
+    desk: [[-2.4, -7.7], [2.5, -7.8], [-4.0, -7.5], [-3.4, -11.6], [2.6, -11.9], [-1.2, -12.2]],
     running: [[10.0, 2.2], [10.0, -2.3], [9.0, 0.9]],
     photos: [[-10.6, -5.0], [-10.5, 1.1], [-9.6, -5.6]],
     wood: [[10.2, -6.0], [6.2, -9.4]],
@@ -238,6 +238,162 @@ export function createWorld(container, { isTouch = false, theme = 'light' } = {}
     spots.desk = { x, z: z - 1.0, yaw: 0, anim: 'type', approach: [[-1.8, z + 1.6], [-1.8, z - 1.0]] };
 
     areaSign('Work', 'click the laptop · CV on the desk', x, z, 3.0);
+    // ---- server room (my projects): 2 rows x 5 tall racks facing a cold aisle,
+    //      spaghetti cabling, one server pulled out with an Alveo U55C inside ----
+    {
+      const RW = 0.72, RH = 2.3, RD = 1.1, N = 5;
+      const z0 = z - 2.0;                         // first rack centre (z), racks go towards +z
+      const rows = [{ x: -5.1, face: -1 }, { x: -7.7, face: 1 }];   // face: +1 = front looks +x
+      const racks = new THREE.Group(); scene.add(racks);
+      const frontTex = TX.rackFrontTex();
+      const leds = [];
+      const cableCols = ['#3fa9ff', '#ffd21f', '#ff3b30', '#2ee66b', '#ff8c1a', '#f2f2f2', '#b36bff', '#3cf0e0'];
+      const cableMats = cableCols.map(c => mat(c));
+      // a messy cable: random droopy curve between two points on a rack face
+      const cable = (parent, a, b, sag, col) => {
+        const mid = a.clone().lerp(b, 0.5); mid.y -= sag; mid.z += 0.05 + Math.random() * 0.12;
+        const curve = new THREE.CatmullRomCurve3([a, a.clone().lerp(mid, 0.5).add(new THREE.Vector3((Math.random() - 0.5) * 0.1, 0, 0.04)), mid, b]);
+        parent.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.007, 5), cableMats[col % cableMats.length]));
+      };
+      rows.forEach((row, ri) => {
+        for (let k = 0; k < N; k++) {
+          const rz = z0 + k * RW;
+          const r = new THREE.Group(); r.position.set(row.x, 0, rz); r.rotation.y = row.face * Math.PI / 2; racks.add(r); // local +z = front
+          box(RW, RH, RD, '#16171a', 0, RH / 2, 0, r);
+          box(RW + 0.02, 0.05, RD + 0.02, '#26282c', 0, RH + 0.02, 0, r);
+          const front = new THREE.Mesh(new THREE.PlaneGeometry(RW - 0.06, RH - 0.1), new THREE.MeshLambertMaterial({ map: frontTex }));
+          front.position.set(0, RH / 2, RD / 2 + 0.001); r.add(front);
+          for (let i = 0; i < 16; i++) {
+            const led = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.014, 0.004), new THREE.MeshBasicMaterial({ color: i % 4 === 0 ? '#3fa9ff' : ACCENT }));
+            led.position.set(RW / 2 - 0.09, 0.15 + i * 0.13, RD / 2 + 0.004); r.add(led); leds.push(led);
+          }
+          // spaghetti: patch cables looping across the front
+          const F = RD / 2 + 0.01;
+          for (let c = 0; c < 9; c++) {
+            const y1 = 0.3 + Math.random() * (RH - 0.5), y2 = 0.3 + Math.random() * (RH - 0.5);
+            cable(r, new THREE.Vector3(-RW / 2 + 0.06 + Math.random() * 0.25, y1, F), new THREE.Vector3(RW / 2 - 0.06 - Math.random() * 0.25, y2, F), 0.15 + Math.random() * 0.35, c + k);
+          }
+          // the pulled-out server: front row, middle rack
+          if (ri === 0 && k === 2) {
+            box(RW - 0.06, 0.09, 0.01, '#050506', 0, 1.2, RD / 2 + 0.003, r);
+            const srv = new THREE.Group(); srv.position.set(0, 1.2, RD / 2 + 0.36); r.add(srv);
+            const SW = RW - 0.14;
+            box(SW, 0.012, 0.75, '#9aa0a8', 0, -0.038, 0, srv);
+            for (const sx of [-SW / 2, SW / 2]) box(0.01, 0.085, 0.75, '#9aa0a8', sx, 0, 0, srv);
+            box(SW, 0.085, 0.01, '#d9dce1', 0, 0, 0.375, srv);
+            for (const sx of [-SW / 2 - 0.012, SW / 2 + 0.012]) box(0.012, 0.03, 1.25, '#6d727a', sx, -0.02, -0.3, srv);
+            box(SW - 0.04, 0.004, 0.5, '#1f6b3a', 0, -0.03, -0.08, srv);
+            for (let i = 0; i < 7; i++) cyl(0.03, 0.03, 0.04, '#222', -SW / 2 + 0.06 + i * (SW - 0.12) / 6, 0.005, 0.22, srv, 12).rotation.x = Math.PI / 2;
+            box(0.12, 0.012, 0.1, '#b0b5bc', -0.12, -0.02, -0.08, srv);
+            for (let i = 0; i < 8; i++) box(0.006, 0.03, 0.12, '#2b2d33', 0.03 + i * 0.016, -0.01, -0.08, srv);
+            const card = new THREE.Group(); card.position.set(0.1, 0.008, -0.24); card.scale.setScalar(1.4); srv.add(card);
+            box(0.17, 0.004, 0.112, '#1c5a2e', 0, -0.012, 0, card);
+            card.add(new THREE.Mesh(new THREE.BoxGeometry(0.168, 0.018, 0.11), [mat('#111'), mat('#111'), new THREE.MeshLambertMaterial({ map: TX.alveoTex() }), mat('#111'), mat('#111'), mat('#111')]));
+            box(0.004, 0.022, 0.112, '#c0c4ca', 0.088, 0, 0, card);
+            interactive(srv, 'servers', 'Pulled-out server with an Alveo U55C: my projects');
+            addBox(row.x - 0.95, rz, 0.75, 0.6);
+          }
+        }
+        addBox(row.x, z0 + (N - 1) * RW / 2, RD + 0.05, N * RW + 0.05);
+      });
+      let ledT = 0;
+      animated.push({ update: (t, dt) => { ledT += dt; if (ledT > 0.15) { ledT = 0; leds.forEach(l => { l.visible = Math.random() > 0.35; }); } } });
+      interactive(racks, 'servers', 'Server racks: my projects');
+      areaSign('Projects', 'click the servers', -6.4, z0 + 1.4, 3.1);
+    }
+
+    // ---- small electronics lab on the other side of the desk (decoration only) ----
+    {
+      const lx = x + 4.3, lz = z;
+      const lab = new THREE.Group(); lab.position.set(lx, 0, lz); lab.rotation.y = -Math.PI / 2; scene.add(lab); // front faces -x (the desk)
+      // bench with a blue ESD mat and a shelf
+      box(2.4, 0.06, 0.85, '#d9dce1', 0, 0.88, 0, lab);
+      box(2.3, 0.005, 0.75, '#3d7ea6', 0, 0.913, 0.02, lab);
+      for (const [dx, dz] of [[-1.15, -0.38], [1.15, -0.38], [-1.15, 0.38], [1.15, 0.38]]) box(0.05, 0.88, 0.05, '#6d727a', dx, 0.44, dz, lab);
+      for (const dx of [-1.15, 1.15]) box(0.05, 0.7, 0.05, '#6d727a', dx, 1.26, -0.38, lab);
+      box(2.4, 0.04, 0.4, '#d9dce1', 0, 1.6, -0.22, lab);
+      // oscilloscope on the bench, with a live waveform
+      const osc = new THREE.Group(); osc.position.set(-0.55, 0.915, -0.15); lab.add(osc);
+      box(0.42, 0.24, 0.16, '#d4d0c8', 0, 0.12, 0, osc);
+      const scopeTex = TX.canvasTex(256, 160, () => {});
+      const drawScope = t => {
+        const g = scopeTex.userData.canvas.getContext('2d');
+        g.fillStyle = '#071a12'; g.fillRect(0, 0, 256, 160);
+        g.strokeStyle = 'rgba(120,200,160,0.25)'; g.lineWidth = 1;
+        for (let i = 1; i < 10; i++) { g.beginPath(); g.moveTo(i * 25.6, 0); g.lineTo(i * 25.6, 160); g.stroke(); }
+        for (let i = 1; i < 8; i++) { g.beginPath(); g.moveTo(0, i * 20); g.lineTo(256, i * 20); g.stroke(); }
+        g.lineWidth = 2.5;
+        g.strokeStyle = '#ffe14d'; g.beginPath();
+        for (let px = 0; px <= 256; px += 2) g.lineTo(px, 55 + Math.sin(px * 0.08 + t * 6) * 28);
+        g.stroke();
+        g.strokeStyle = '#3fd9ff'; g.beginPath();
+        for (let px = 0; px <= 256; px += 2) g.lineTo(px, 118 + (Math.sin(px * 0.05 + t * 3) > 0 ? -16 : 16));
+        g.stroke();
+        scopeTex.needsUpdate = true;
+      };
+      drawScope(0);
+      const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.14), new THREE.MeshBasicMaterial({ map: scopeTex }));
+      scr.position.set(-0.07, 0.13, 0.081); osc.add(scr);
+      for (let i = 0; i < 6; i++) cyl(0.012, 0.012, 0.015, i % 2 ? '#e0b84a' : '#333', 0.1 + (i % 2) * 0.05, 0.2 - Math.floor(i / 2) * 0.05, 0.085, osc, 10).rotation.x = Math.PI / 2;
+      for (let i = 0; i < 4; i++) cyl(0.008, 0.008, 0.012, ['#ffe14d', '#3fd9ff', '#ff4fd8', '#2ee66b'][i], -0.15 + i * 0.05, 0.03, 0.085, osc, 8).rotation.x = Math.PI / 2;
+      let scopeT = 0;
+      animated.push({ update: (t, dt) => { scopeT += dt; if (scopeT > 0.1) { scopeT = 0; drawScope(t); } } });
+      // probe leads from the scope to a PCB
+      const probe = (from, to, col) => {
+        const c = new THREE.CatmullRomCurve3([from, from.clone().add(new THREE.Vector3(0.05, -0.04, 0.12)), to.clone().add(new THREE.Vector3(-0.05, 0.05, 0)), to]);
+        lab.add(new THREE.Mesh(new THREE.TubeGeometry(c, 16, 0.004, 5), mat(col)));
+      };
+      probe(new THREE.Vector3(-0.7, 0.945, -0.06), new THREE.Vector3(-0.2, 0.93, 0.18), '#ffe14d');
+      probe(new THREE.Vector3(-0.65, 0.945, -0.06), new THREE.Vector3(-0.12, 0.93, 0.22), '#3fd9ff');
+      // instruments on the shelf: bench power supply, function generator, multimeter
+      const psu = new THREE.Group(); psu.position.set(-0.6, 1.62, -0.22); lab.add(psu);
+      box(0.3, 0.16, 0.25, '#2b2d33', 0, 0.08, 0, psu);
+      box(0.1, 0.04, 0.005, '#ff3b30', -0.07, 0.11, 0.126, psu); box(0.1, 0.04, 0.005, '#2ee66b', 0.07, 0.11, 0.126, psu);
+      for (const dx of [-0.07, 0.07]) cyl(0.015, 0.015, 0.02, '#ccc', dx, 0.045, 0.13, psu, 10).rotation.x = Math.PI / 2;
+      const fg = new THREE.Group(); fg.position.set(0.05, 1.62, -0.22); lab.add(fg);
+      box(0.36, 0.12, 0.25, '#e4e2dd', 0, 0.06, 0, fg);
+      box(0.14, 0.06, 0.005, '#4fc3ff', -0.08, 0.07, 0.126, fg);
+      for (let i = 0; i < 5; i++) box(0.025, 0.02, 0.01, '#555', 0.04 + i * 0.03, 0.04, 0.127, fg);
+      const dmm = new THREE.Group(); dmm.position.set(0.55, 1.62, -0.15); dmm.rotation.x = -0.25; lab.add(dmm);
+      box(0.1, 0.18, 0.04, '#f2c12e', 0, 0.09, 0, dmm);
+      box(0.07, 0.04, 0.005, '#9fb59a', 0, 0.14, 0.021, dmm);
+      cyl(0.025, 0.025, 0.012, '#222', 0, 0.075, 0.022, dmm, 12).rotation.x = Math.PI / 2;
+      // PCBs on the mat
+      const pcb = (px, pz, w, d, col, rot) => {
+        const b = new THREE.Group(); b.position.set(px, 0.92, pz); b.rotation.y = rot; lab.add(b);
+        box(w, 0.004, d, col, 0, 0, 0, b);
+        for (let i = 0; i < 6; i++) box(0.02 + Math.random() * 0.03, 0.006, 0.02 + Math.random() * 0.02, i % 3 ? '#1a1a1a' : '#c0c4ca', (Math.random() - 0.5) * (w - 0.05), 0.005, (Math.random() - 0.5) * (d - 0.05), b);
+        box(w * 0.8, 0.008, 0.012, '#222', 0, 0.006, d / 2 - 0.01, b);   // header pins
+      };
+      pcb(-0.15, 0.2, 0.18, 0.12, '#1f6b3a', 0.2);
+      pcb(0.25, 0.1, 0.12, 0.08, '#1f3d8a', -0.4);
+      pcb(0.5, 0.25, 0.1, 0.1, '#1f6b3a', 0.7);
+      // soldering station + iron
+      box(0.14, 0.08, 0.12, '#c0392b', 0.85, 0.955, -0.2, lab);
+      box(0.06, 0.02, 0.005, '#ff3b30', 0.85, 0.97, -0.139, lab);
+      const iron = cyl(0.008, 0.004, 0.2, '#333', 0.8, 0.96, 0.05, lab, 8); iron.rotation.z = Math.PI / 2.3; iron.rotation.y = 0.5;
+      // smart glasses taken apart: front frame, lenses, temple arms, flex PCB, battery, screws, screwdriver
+      const gl = new THREE.Group(); gl.position.set(0.2, 0.918, -0.12); gl.rotation.y = 0.15; lab.add(gl);
+      const rim = new THREE.TorusGeometry(0.028, 0.004, 6, 20);
+      for (const dx of [-0.033, 0.033]) { const r = new THREE.Mesh(rim, mat('#151515')); r.rotation.x = -Math.PI / 2; r.position.set(dx, 0.004, 0); gl.add(r); }
+      box(0.012, 0.005, 0.005, '#151515', 0, 0.004, -0.02, gl);
+      const lensM = new THREE.MeshLambertMaterial({ color: '#bfe7ff', transparent: true, opacity: 0.6 });
+      for (const [dx, dz] of [[-0.03, 0.08], [0.05, 0.09]]) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.003, 20), lensM); l.position.set(dx, 0.002, dz); gl.add(l); }
+      for (const [dx, dz, ry] of [[-0.12, -0.02, 0.4], [0.13, 0.04, -0.3]]) { const t = box(0.13, 0.006, 0.008, '#151515', dx, 0.004, dz, gl); t.rotation.y = ry; }
+      box(0.06, 0.002, 0.012, '#d98a1f', 0.0, 0.003, 0.05, gl);                      // flex PCB
+      box(0.03, 0.008, 0.015, '#9aa0a8', 0.1, 0.005, 0.1, gl);                         // tiny battery
+      for (let i = 0; i < 4; i++) cyl(0.003, 0.003, 0.004, '#c0c4ca', -0.09 + i * 0.012, 0.003, 0.1, gl, 6);
+      const sd = new THREE.Group(); sd.position.set(-0.12, 0.006, 0.12); sd.rotation.y = 0.8; gl.add(sd);
+      cyl(0.008, 0.008, 0.06, '#ff8c1a', 0, 0, 0, sd, 8).rotation.z = Math.PI / 2;
+      cyl(0.002, 0.002, 0.05, '#c0c4ca', 0.055, 0, 0, sd, 6).rotation.z = Math.PI / 2;
+      // stool
+      cyl(0.18, 0.18, 0.05, '#2b2d33', lx - 0.85, 0.65, lz + 0.3);
+      cyl(0.025, 0.025, 0.62, '#777', lx - 0.85, 0.32, lz + 0.3);
+      addBox(lx, lz, 0.9, 2.45);
+      addCircle(lx - 0.85, lz + 0.3, 0.25);
+      areaSign('Lab', '', lx, lz, 2.6);
+    }
+
   }
 
   /* ------------------------------------------------ WOODWORKING */
@@ -773,6 +929,12 @@ export function createWorld(container, { isTouch = false, theme = 'light' } = {}
           <table class="pb-table">${Object.entries(R.pb || {}).map(([k, v]) => `<tr><td>${esc(k)}</td><td><b>${esc(v)}</b></td></tr>`).join('')}</table>
           ${link(R.strava, 'Follow me on Strava', 'strava')}`);
       }
+      case 'servers': {
+        return openPanel(`<h2>🖥️ Projects</h2>
+          ${(CFG.projects || []).map(p => `<div class="proj"><h3>${safeUrl(p.url) ? `<a href="${esc(safeUrl(p.url))}" target="_blank" rel="noopener">${esc(p.name)}</a>` : esc(p.name)}</h3>
+            <p>${esc(p.description)}</p>
+            <p>${p.status ? `<span class="tag">${esc(p.status)}</span>` : ''}${(p.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join('')}</p></div>`).join('')}`);
+      }
       case 'wood': {
         const W = CFG.interests?.woodworking || {};
         return openPanel(`<h2>🪚 Woodworking</h2><p>${esc(W.description)}</p>${(W.projects || []).map(p => `<span class="tag">${esc(p)}</span>`).join('')}`);
@@ -954,7 +1116,7 @@ export function createWorld(container, { isTouch = false, theme = 'light' } = {}
       near = best;
       if (near) {
         const info = near.userData.interactive;
-        const verb = { laptop: 'Use the laptop', cv: 'Open my CV', running: 'See my running', wood: 'See my woodworking', photo: 'Look at the photo', certificate: 'Look at the certificate', family: 'Family', concert: 'Mix the band', me: `Who is ${CFG.me?.name || 'this'}?` }[info.kind]
+        const verb = { laptop: 'Use the laptop', cv: 'Open my CV', running: 'See my running', wood: 'See my woodworking', servers: 'See my projects', photo: 'Look at the photo', certificate: 'Look at the certificate', family: 'Family', concert: 'Mix the band', me: `Who is ${CFG.me?.name || 'this'}?` }[info.kind]
           || `Who is ${info.data?.name || 'this'}?`;
         ab.textContent = (isTouch ? '' : 'E · ') + verb;
       }
