@@ -63,14 +63,28 @@ window.SITE_CONFIG = {
       name: "Open MRC",
       description: "Open-source implementation of the Multipath Reliable Connection (MRC) RDMA protocol on SmartNICs",
       url: "https://github.com/Pole11/Coyote/tree/mrc",
-      tags: ["HW design", "FPGA", "DC Networking"],
+      tags: ["HW Design", "FPGA", "Data Center Networking"],
       status: "Ongoing"
     },
     {
-      name: "Porting FreeRTOS on a Renesas RISC-V board",
+      name: "Porting FreeRTOS to a Renesas RISC-V board",
       description: "Porting FreeRTOS to an unofficially supported Renesas RISC-V board",
       url: "https://github.com/Pole11/FreeRTOS-Community-Supported-Demos/tree/renesas-risc-v/Renesas-RISC-V-MCU_llvm",
-      tags: ["OS", "microcontrollers"],
+      tags: ["OS", "Microcontrollers"],
+      status: "Done"
+    },
+    {
+      name: "Contribution to an MLIR quantum compiler",
+      description: "Contributing to the development of a quantum compiler based on MLIR (from SystemVerilog to Quantum Assembly)",
+      url: "",
+      tags: ["Compiler", "Quantum Computing"],
+      status: "Done"
+    },
+    {
+      name: "Smart Glasses PCB and Firmware",
+      description: "Development of the PCB for the sensor probe and firmware for a pair of smart glasses",
+      url: "",
+      tags: ["Embedded Systems", "Wearables", "PCB Design"],
       status: "Done"
     }
   ],
@@ -81,7 +95,7 @@ window.SITE_CONFIG = {
       degree: "Master's degree in Computer Science and Engineering",
       institution: "Politecnico di Milano",
       years: "2024 - 2027",
-      description: "Loved the embedded systems, OS and DC networking courses",
+      description: "Loved the embedded systems, compilers, OS and data center networking courses",
       grade: "???/110"
     },
     {
